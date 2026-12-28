@@ -34,6 +34,10 @@ func TestNoSQL(t *testing.T) {
 		{`{"$exists": true}`, true},
 		{`{"$type": 2}`, true},
 		{`{"$text": {"$search": "x"}}`, true},
+		{`username[$ne]=admin`, true},
+		{`username[$gt]=`, true},
+		{`{$ne: null}`, true},
+		{`{$where: this.x}`, true},
 		// benign / boundary
 		{`normal text`, false},
 		{`{"username": "admin"}`, false},

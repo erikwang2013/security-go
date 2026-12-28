@@ -54,7 +54,7 @@ The full loop of a request, from entry through detection to graded handling (inc
 | **XSS** | `<script>`, `on[a-z]+=` event handlers, `javascript:` pseudo-protocol, SVG/CSS injection, `eval()`, `document.cookie` |
 | **SQL Injection** | `UNION SELECT` (including `/**/` bypass), `sleep/benchmark/pg_sleep`, boolean blind injection, `information_schema` enumeration, `xp_cmdshell` |
 | **Command Injection** | Backticks, `$()`, pipe characters, `/dev/tcp`, PHP `system/exec/shell_exec`, chained execution `&&` `;` `\|\|` |
-| **NoSQL Injection** | MongoDB `$ne` `$gt` `$regex` `$where` operators, `$func`, JSON key injection |
+| **NoSQL Injection** | MongoDB `$ne` `$gt` `$regex` `$where` operators, `$func`, JSON key injection / bracket (`username[$ne]=`) / unquoted object |
 | **LDAP Injection** | Filter operators `(\|(&(!`, `objectClass=*`, URL-encoded bypass |
 | **XPATH Injection** | Boolean bypass `' or '1'='1`, `string-length()`, `count()` |
 | **JNDI/Log4Shell** | `${jndi:ldap://`, `${lower:j}` obfuscation, `${env:}` environment variables, `ldap/rmi/dns` protocols |
@@ -66,7 +66,7 @@ The full loop of a request, from entry through detection to graded handling (inc
 
 | Detector | Detection Patterns |
 |--------|---------|
-| **SSRF** | Internal IPs (127/10/172.16/192.168), `169.254.169.254`, IPv6 loopback, `gopher/dict/file/ftp` protocols |
+| **SSRF** | Internal IPs (127/10/172.16/192.168, IPv6 private/link-local/mapped), `169.254.169.254`, decimal/octal/hex IPv4 forms, `gopher/dict/file/ftp` protocols |
 | **XXE** | `<!ENTITY SYSTEM/PUBLIC`, parameter entities `%entity;`, DOCTYPE declarations |
 | **HTTP Header Injection** | CRLF `%0d%0a` / `\r\n`, Set-Cookie/Location/Content-Length injection |
 | **Host Header Attack** | CRLF Host injection, `X-Forwarded-Host`, `X-Original-URL` poisoning |
@@ -74,7 +74,7 @@ The full loop of a request, from entry through detection to graded handling (inc
 | **Open Redirect** | `//evil.com` protocol-relative URLs, `javascript:/data:` pseudo-protocols |
 | **CORS Bypass** | `Origin: null`, `Access-Control-Allow-*` header injection |
 | **WebSocket Hijacking** | Upgrade header injection, null Origin bypass, `ws://` URLs |
-| **DNS Rebinding** | Internal IP in Host header, localhost, short hostnames without TLD |
+| **DNS Rebinding** | Internal IP in Host header (incl. IPv6 and encoded IPv4 forms), localhost, short hostnames without TLD |
 
 ### HTTP Protocol-Layer Validation (7)
 | **JSON Nesting Depth** | Streams with `json.Decoder`; flags a JSON bomb when nesting depth or element count exceeds the limit (default depth 32). Malformed or truncated JSON never alerts |
@@ -95,14 +95,14 @@ The full loop of a request, from entry through detection to graded handling (inc
 | **Deserialization** | `O:digits:` / `C:digits:` serialized objects, `unserialize()`, magic methods (`__wakeup`/`__destruct`); covers PHP / pickle / Java / .NET payloads |
 | **CSV Injection** | `=cmd\|`, `@SUM(`, `+`/`-` formula prefixes, `HYPERLINK`/`DDE` |
 | **Mail Header Injection** | Bcc/Cc/From/To injection, MIME multipart, boundary parameters |
-| **JWT Attack** | `alg: none` bypass, `kid` path traversal, empty-signature detection (structural decode analysis) |
+| **JWT Attack** | `alg: none` bypass, `kid` path traversal (incl. percent-encoded), empty-signature detection (structural decode analysis) |
 | **Prototype Pollution** | `__proto__`/`constructor` keys, `__defineGetter__`/`__defineSetter__` |
 
 ### File & Sensitive Data (3)
 
 | Detector | Detection Patterns |
 |--------|---------|
-| **Path Traversal** | `../`, `..\\`, `php://filter`/`php://input`, null bytes, URL-encoded bypass, `/etc/passwd` |
+| **Path Traversal** | `../`, `..\\`, `php://filter`/`php://input`, null bytes, URL-encoded bypass (case-insensitive, single/double encoded), `/etc/passwd` |
 | **Malicious Upload** | Extension whitelist (15 types) + PHP tag `<?php`/`<?=` content scan |
 | **Data Leak** | Credit card numbers, AWS Access Keys, private keys `-----BEGIN`, database connection strings, API tokens, JWT secrets, GitHub PATs |
 
@@ -373,38 +373,6 @@ If this project is helpful to you, donations are welcome:
 |------|--------|
 | Alipay | ![Alipay](images/alipay.png) |
 | WeChat Pay | ![WeChat Pay](images/weixinpay.png) |
-
-### Global Wire Transfer Donation (Bank Transfer)
-
-**Payee Information**
-
-- Payee Name: WANG KEXUN
-- Payee Account Number: 881015918251
-
-**Receiving Bank (ZA Bank)**
-
-- SWIFT Code: `AABLHKHHXXX`
-- Bank Name: ZA Bank Limited
-- Bank Code: 387
-- Bank Address: Core F, Cyberport 3, 100 Cyberport Road, Hong Kong
-
-**Cross-Border Remittance Correspondent Bank (If Required)**
-
-> Please note that this is the correspondent bank (intermediary bank) information for cross-border remittances, not the receiving bank information. Please ask your remitting bank whether correspondent bank information is required.
-
-- For remittances in HKD, CNY, and USD, the correspondent bank is Citibank:
-  - Bank Name: Citibank N.A. Hong Kong
-  - SWIFT Code: `CITIHKHXXXX`
-  - Bank Code: 006
-  - Branch Name: Hong Kong Branch
-  - Branch Code: 391
-  - Bank Address: Citibank Tower, Citibank Plaza, 3 Garden Road, Central, Hong Kong
-- For remittances in other currencies, the correspondent bank is BNY Mellon:
-  - Bank Name: THE BANK OF NEW YORK MELLON
-  - SWIFT Code: `IRVTUS3NXXX`
-  - Bank Address: THE BANK OF NEW YORK MELLON, 240 GREENWICH STREET, NEW YORK, United States
-
----
 
 ## English
 

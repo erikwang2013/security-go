@@ -161,3 +161,11 @@ func TestNestedDepthDetailsCarryBothLimits(t *testing.T) {
 		t.Error("expected max_keys in Details")
 	}
 }
+
+func TestNestedDepthAfterLargeNumber(t *testing.T) {
+	d := NewNestedDepth(4, 0)
+	in := "[1e1000, " + strings.Repeat("[", 6) + strings.Repeat("]", 6) + "]"
+	if r := d.Detect(in); !r.Detected {
+		t.Fatal("1e1000 must not abort the scan before a later depth bomb")
+	}
+}

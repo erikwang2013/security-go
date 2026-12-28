@@ -98,6 +98,7 @@ func TestEncodedPayloads(t *testing.T) {
 		{"http://x/api/search?q=%27%20OR%20%271%27%3D%271"},
 		{"http://x/api/search?q=%3Cimg%20src=x%20onerror=alert(1)%3E"},
 		{"http://x/api/search?q=..%2F..%2Fetc%2Fpasswd"},
+		{"http://x/api/search?q=%253Cscript%253Ealert(1)%253C%252Fscript%253E"},
 	}
 	for _, tc := range cases {
 		r, _ := http.NewRequest("GET", tc.url, nil)

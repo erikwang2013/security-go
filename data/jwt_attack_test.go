@@ -60,6 +60,16 @@ func TestJWTKidBackslashTraversal(t *testing.T) {
 	}
 }
 
+func TestJWTKidEncodedTraversal(t *testing.T) {
+	d := &JWTAttack{}
+	for _, kid := range []string{"..%2f..%2fetc%2fpasswd", "%2e%2e%2fetc%2fpasswd", "..%5c..%5cetc"} {
+		r := d.Detect(b64url(`{"alg":"HS256","kid":"`+kid+`"}`) + ".payload.sig")
+		if !r.Detected {
+			t.Errorf("should detect encoded kid traversal %q", kid)
+		}
+	}
+}
+
 func TestJWTEmptySignature(t *testing.T) {
 	d := &JWTAttack{}
 	r := d.Detect("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.")

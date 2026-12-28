@@ -3,6 +3,7 @@
 package session
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 	"testing"
@@ -11,6 +12,20 @@ import (
 	"github.com/erikwang2013/security-go"
 	"github.com/erikwang2013/security-go/storage"
 )
+
+type failingNonceStore struct{}
+
+func (failingNonceStore) Incr(string, time.Duration) (int, error) {
+	return 0, errors.New("nonce store down")
+}
+func (failingNonceStore) Get(string) (int, error) { return 0, errors.New("nonce store down") }
+func (failingNonceStore) Block(string, time.Duration) error {
+	return errors.New("nonce store down")
+}
+func (failingNonceStore) IsBlocked(string) (bool, error) {
+	return false, errors.New("nonce store down")
+}
+func (failingNonceStore) Close() error { return nil }
 
 func testSigner(t *testing.T) *Signer {
 	t.Helper()
@@ -187,6 +202,18 @@ func TestSignerWithoutNonceStoreSkipsReplay(t *testing.T) {
 	// Documented limitation: without a nonce store, only the timestamp bounds reuse.
 	if res := s.Verify(params, sig); res.Detected {
 		t.Fatal("replay is not detectable without a nonce store")
+	}
+}
+
+func TestSignerNonceStoreErrorFailsClosed(t *testing.T) {
+	s := NewSigner([]byte("test-secret"), failingNonceStore{})
+	sig, err := s.Sign(map[string]string{"a": "1"})
+	if err != nil {
+		t.Fatalf("Sign: %v", err)
+	}
+	res := s.Verify(map[string]string{"a": "1"}, sig)
+	if !res.Detected || res.Details["reason"] != "store_error" {
+		t.Fatalf("expected store_error when the nonce store fails, got %+v", res)
 	}
 }
 

@@ -25,6 +25,8 @@ func TestPrototypePollution(t *testing.T) {
 		{`.__proto__ = {}`, true},
 		{`constructor["prototype"]`, true},
 		{`obj.constructor['prototype']`, true},
+		{`obj["__proto__"]["isAdmin"] = true`, true},
+		{`obj.constructor.prototype.isAdmin = true`, true},
 		{`normal text`, false},
 		{`{"name": "test"}`, false},
 		{`"__proto__"`, false},

@@ -41,6 +41,9 @@ func (d *NestedDepth) Detect(input string) *security.Result {
 		return &security.Result{Name: d.Name(), Detected: false}
 	}
 	dec := json.NewDecoder(strings.NewReader(input))
+	// Keep large numbers as raw text: 1e1000 is valid JSON but overflows
+	// float64, and a decode error would end the scan before a later bomb.
+	dec.UseNumber()
 	depth, keys := 0, 0
 	for {
 		t, err := dec.Token()

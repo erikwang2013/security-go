@@ -20,6 +20,8 @@ func TestRequestSmuggling(t *testing.T) {
 		{"Content-Length: 0\r\nTransfer-Encoding: chunked", true},
 		{"Content-Length: 13\r\nTransfer-Encoding: chunked", true},
 		{"Content-Length: 13\r\nTransfer-Encoding: gzip", true},
+		{"Transfer-Encoding: chunked\nContent-Length: 5", true},
+		{"Content-Length: 5\nTransfer-Encoding: gzip", true},
 		{"\x0bTransfer-Encoding: chunked", true},
 		{"\x0bContent-Length: 5", false},
 		{"Content-Length: 13", false},

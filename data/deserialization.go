@@ -27,10 +27,14 @@ var phpMediumPatterns = []*regexp.Regexp{
 // opcodes, and the __reduce__ reduction protocol. Case flags are pointless
 // for byte markers, so these are matched literally. GLOBAL names keep their
 // terminating newline so a bare word such as "cposix.h" does not match.
+// Go regexps run on UTF-8, where a raw 0x80 byte decodes to U+FFFD, so the
+// PROTO header is matched as U+FFFD followed by the protocol byte.
 var pythonPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`\x80[\x04\x05]`),
-	regexp.MustCompile(`c\nos\nsystem\n`),
+	regexp.MustCompile(`\x{FFFD}[\x04\x05]`),
+	regexp.MustCompile(`cos\nsystem\n`),
 	regexp.MustCompile(`c__main__\n`),
+	regexp.MustCompile(`c__builtin__\n`),
+	regexp.MustCompile(`cbuiltins\n`),
 	regexp.MustCompile(`cbinascii\n`),
 	regexp.MustCompile(`cposix\n`),
 	regexp.MustCompile(`__reduce__\s*\(`),

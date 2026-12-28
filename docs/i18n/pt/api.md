@@ -212,7 +212,7 @@ Valores de `Details["reason"]`:
 | `remote_login` | `CountryOf` determina outro país (Critical) / outra sub-rede de IP (High); compartilhado por `Check` e `Observe` | Critical / High |
 | `store_error` | Falha de leitura do armazenamento com `FailClosed = true` | High |
 
-> `TrustProxyHeaders` vem desativado por padrão: `X-Forwarded-For` / `X-Real-IP` são controláveis pelo cliente; se ativado, o sequestrador pode forjar o IP vinculado. Ative apenas atrás de um proxy reverso próprio.
+> `TrustProxyHeaders` vem desativado por padrão: `X-Forwarded-For` / `X-Real-IP` são controláveis pelo cliente; se ativado, o sequestrador pode forjar o IP vinculado. Ative apenas atrás de um proxy reverso próprio. Quando ativado, `X-Forwarded-For` usa a entrada mais à direita (a posição adicionada pelo proxy confiável); bindings de sessão corrompidos no armazenamento são tratados como token desconhecido.
 > `FailClosed` vem desativado por padrão (libera quando o armazenamento falha), igual ao `httpval.IPBlacklist`. A chave de armazenamento é o SHA-256 do token, então o vazamento do armazenamento não entrega diretamente um token utilizável.
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // par�
 
 Os parâmetros são normalizados com `url.Values.Encode()` (ordenação + escape), e a ordem do map não afeta o resultado. A ordem de validação é timestamp → assinatura → contagem de nonce, portanto uma assinatura forjada não consome um nonce legítimo; com `Nonces` nulo, apenas a janela de timestamp limita o reenvio.
 
-Valores de `Details["reason"]`: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
+Valores de `Details["reason"]`: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `store_error` (High, rejeitado quando o armazenamento `Nonces` falha), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
 
 ## Funções auxiliares de upload de arquivo
 

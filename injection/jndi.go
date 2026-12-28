@@ -14,7 +14,7 @@ var jndiPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\$\{upper:j\}`),
 	regexp.MustCompile(`(?i)\$\{env:`),
 	regexp.MustCompile(`(?i)\$\{(?:sys|java):`),
-	regexp.MustCompile(`(?i)\$\{::-j\}`),
+	regexp.MustCompile(`(?i)\$\{::-[a-z]\}`),
 	regexp.MustCompile(`(?i)\$\{date:`),
 	regexp.MustCompile(`(?i)\$\{(?:lower|upper):[^}]*[jJ][nN][dD][iI]`),
 }

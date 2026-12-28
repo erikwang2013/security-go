@@ -212,7 +212,7 @@ type Tracker struct {
 | `remote_login` | `CountryOf` определяет смену страны (Critical) / IP выходит за пределы подсети (High); общий для `Check` и `Observe` | Critical / High |
 | `store_error` | ошибка чтения хранилища при `FailClosed = true` | High |
 
-> `TrustProxyHeaders` по умолчанию отключён: `X-Forwarded-For` / `X-Real-IP` контролируются клиентом, при включении перехватчик сможет подделать привязанный IP. Включайте только за собственным обратным прокси.
+> `TrustProxyHeaders` по умолчанию отключён: `X-Forwarded-For` / `X-Real-IP` контролируются клиентом, при включении перехватчик сможет подделать привязанный IP. Включайте только за собственным обратным прокси. При включении `X-Forwarded-For` берёт самый правый элемент (позицию, добавляемую доверенным прокси); повреждённые привязки сессий в хранилище считаются неизвестным token.
 > `FailClosed` по умолчанию отключён (при сбое хранилища запрос пропускается), как и в `httpval.IPBlacklist`. Ключ хранилища — SHA-256 от token, поэтому утечка хранилища не даёт напрямую рабочий token.
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // па
 
 Параметры нормализуются через `url.Values.Encode()` (сортировка + экранирование), порядок ключей в map не влияет на результат. Порядок проверки — временная метка → подпись → счётчик nonce, поэтому подделанная подпись не может израсходовать легитимный nonce; при `Nonces` = nil воспроизведение ограничивается только окном временной метки.
 
-`Details["reason"]` принимает значения: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
+`Details["reason"]` принимает значения: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `store_error` (High, отклоняется при сбое хранилища `Nonces`), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
 
 ## Вспомогательные функции загрузки файлов
 

@@ -91,13 +91,19 @@ func (e *Engine) DetectAll(input string) []*Result {
 }
 
 // DetectRequest runs all registered detectors against an HTTP request.
-// Each input is also scanned URL-decoded: `%3Cscript%3E`-style encoded
-// payloads must not bypass detection.
+// Each input is also scanned URL-decoded (up to three rounds): `%3Cscript%3E`
+// and double-encoded `%253Cscript%253E` payloads must not bypass detection.
 func (e *Engine) DetectRequest(r *http.Request) []*Result {
 	var results []*Result
 	for _, input := range collectRequestInputs(r) {
 		results = append(results, e.DetectAll(input)...)
-		if dec, err := url.QueryUnescape(input); err == nil && dec != input {
+		dec := input
+		for i := 0; i < 3; i++ {
+			next, err := url.QueryUnescape(dec)
+			if err != nil || next == dec {
+				break
+			}
+			dec = next
 			results = append(results, e.DetectAll(dec)...)
 		}
 	}

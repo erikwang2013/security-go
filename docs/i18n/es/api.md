@@ -212,7 +212,7 @@ Valores de `Details["reason"]`:
 | `remote_login` | `CountryOf` determina cambio de país (Critical) / IP en otra subred (High); lo comparten `Check` y `Observe` | Critical / High |
 | `store_error` | Falla la lectura del almacenamiento y `FailClosed = true` | High |
 
-> `TrustProxyHeaders` está desactivado por defecto: `X-Forwarded-For` / `X-Real-IP` son controlables por el cliente y, si se activa, un atacante puede falsificar la IP vinculada. Actívalo solo detrás de un proxy inverso propio.
+> `TrustProxyHeaders` está desactivado por defecto: `X-Forwarded-For` / `X-Real-IP` son controlables por el cliente y, si se activa, un atacante puede falsificar la IP vinculada. Actívalo solo detrás de un proxy inverso propio. Si se activa, `X-Forwarded-For` toma la entrada más a la derecha (la posición que añade el proxy de confianza); los enlaces de sesión corruptos en el almacenamiento se tratan como token desconocido.
 > `FailClosed` está desactivado por defecto (se permite el paso cuando falla el almacenamiento), igual que en `httpval.IPBlacklist`. La clave de almacenamiento es el SHA-256 del token, por lo que una fuga del almacenamiento no entrega directamente un token utilizable.
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // par�
 
 Los parámetros se normalizan con `url.Values.Encode()` (ordenación + escapado), por lo que el orden del map no afecta al resultado. El orden de verificación es marca de tiempo → firma → contador de nonce, así que una firma falsificada no puede consumir un nonce legítimo; si `Nonces` es nil, solo se puede limitar la repetición mediante la ventana de marca de tiempo.
 
-Valores de `Details["reason"]`: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
+Valores de `Details["reason"]`: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `store_error` (High, se rechaza si falla el almacenamiento `Nonces`), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
 
 ## Funciones auxiliares para la subida de archivos
 

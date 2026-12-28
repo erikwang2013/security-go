@@ -214,7 +214,7 @@ type Tracker struct {
 | `remote_login` | `CountryOf` 判定跨国家（Critical）/ IP 跨网段（High），`Check` 与 `Observe` 共用 | Critical / High |
 | `store_error` | 存储读取失败且 `FailClosed = true` | High |
 
-> `TrustProxyHeaders` 默认关闭：`X-Forwarded-For` / `X-Real-IP` 由客户端可控，开启后劫持者可伪造被绑定的 IP。仅在自有反向代理之后开启。
+> `TrustProxyHeaders` 默认关闭：`X-Forwarded-For` / `X-Real-IP` 由客户端可控，开启后劫持者可伪造被绑定的 IP。开启后 `X-Forwarded-For` 取最右侧条目（受信代理追加的位置）；存储中损坏的会话绑定按未知 token 处理。仅在自有反向代理之后开启。
 > `FailClosed` 默认关闭（存储故障时放行），与 `httpval.IPBlacklist` 一致。存储键为 token 的 SHA-256，存储泄露不会直接得到可用 token。
 
 ### Signer
@@ -235,7 +235,7 @@ res := signer.Verify(params, sig)                                        // 参�
 
 参数以 `url.Values.Encode()` 规范化（排序 + 转义），map 顺序不影响结果。校验顺序为时间戳 → 签名 → nonce 计数，因此伪造签名无法消耗合法 nonce；`Nonces` 为 nil 时只能靠时间戳窗口限制重放。
 
-`Details["reason"]` 取值：`signer_not_configured`（Critical）、`signature_mismatch`（Critical）、`replay`（Critical）、`signature_malformed`、`timestamp_invalid`、`signature_expired`、`timestamp_in_future`（High）。
+`Details["reason"]` 取值：`signer_not_configured`（Critical）、`signature_mismatch`（Critical）、`replay`（Critical）、`store_error`（High，`Nonces` 存储失败时拒绝）、`signature_malformed`、`timestamp_invalid`、`signature_expired`、`timestamp_in_future`（High）。
 
 ## 文件上传辅助函数
 

@@ -55,7 +55,7 @@ El ciclo completo de una petición, desde la entrada y pasando por la detección
 | **XSS** | `<script>`, manejadores de eventos `on[a-z]+=`, pseudo-protocolo `javascript:`, inyección SVG/CSS, `eval()`, `document.cookie` |
 | **Inyección SQL** | `UNION SELECT` (incluido el bypass con `/**/`), `sleep/benchmark/pg_sleep`, inyección booleana ciega, enumeración de `information_schema`, `xp_cmdshell` |
 | **Inyección de comandos** | backticks, `$()`, operador pipe, `/dev/tcp`, PHP `system/exec/shell_exec`, ejecución encadenada `&&` `;` `\|\|` |
-| **Inyección NoSQL** | Operadores de MongoDB `$ne` `$gt` `$regex` `$where`, `$func`, inyección de claves JSON |
+| **Inyección NoSQL** | Operadores de MongoDB `$ne` `$gt` `$regex` `$where`, `$func`, inyección de claves JSON / forma con corchetes (`username[$ne]=`) / objetos sin comillas |
 | **Inyección LDAP** | Operadores de filtro `(\|(&(!`, `objectClass=*`, bypass por codificación URL |
 | **Inyección XPATH** | Bypass booleano `' or '1'='1`, `string-length()`, `count()` |
 | **JNDI/Log4Shell** | `${jndi:ldap://`, ofuscación `${lower:j}`, variables de entorno `${env:}`, protocolos `ldap/rmi/dns` |
@@ -67,7 +67,7 @@ El ciclo completo de una petición, desde la entrada y pasando por la detección
 
 | Detector | Patrones de detección |
 |--------|---------|
-| **SSRF** | IPs internas (127/10/172.16/192.168), `169.254.169.254`, loopback IPv6, protocolos `gopher/dict/file/ftp` |
+| **SSRF** | IPs internas (127/10/172.16/192.168, IPv6 privadas/link-local/mapeadas), `169.254.169.254`, formas IPv4 decimal/octal/hexadecimal, protocolos `gopher/dict/file/ftp` |
 | **XXE** | `<!ENTITY SYSTEM/PUBLIC`, entidades de parámetro `%entity;`, declaración DOCTYPE |
 | **Inyección de cabeceras HTTP** | CRLF `%0d%0a` / `\r\n`, inyección de Set-Cookie/Location/Content-Length |
 | **Ataque de cabecera Host** | Inyección CRLF en Host, envenenamiento de `X-Forwarded-Host`, `X-Original-URL` |
@@ -75,7 +75,7 @@ El ciclo completo de una petición, desde la entrada y pasando por la detección
 | **Redirección abierta** | URL relativa de protocolo `//evil.com`, pseudo-protocolos `javascript:/data:` |
 | **Bypass CORS** | `Origin: null`, inyección de cabeceras `Access-Control-Allow-*` |
 | **Secuestro de WebSocket** | Inyección de cabecera Upgrade, bypass de Origin null, URLs `ws://` |
-| **DNS rebinding** | IP interna en la cabecera Host, localhost, nombre de host corto sin TLD |
+| **DNS rebinding** | IP interna en la cabecera Host (incl. IPv6 y formas IPv4 codificadas), localhost, nombre de host corto sin TLD |
 
 ### Validación de capa de protocolo HTTP (7)
 | **Profundidad de anidamiento JSON** | Escanea en streaming con `json.Decoder`: marca una bomba JSON cuando la profundidad o el número de elementos superan el límite (profundidad por defecto 32). El JSON inválido o truncado nunca alerta |
@@ -96,14 +96,14 @@ El ciclo completo de una petición, desde la entrada y pasando por la detección
 | **Deserialización** | Objetos serializados `O:número:` / `C:número:`, `unserialize()`, métodos mágicos (`__wakeup`/`__destruct`); cubre cargas PHP / pickle / Java / .NET |
 | **Inyección CSV** | `=cmd\|`, `@SUM(`, prefijos de fórmula `+`/`-`, `HYPERLINK`/`DDE` |
 | **Inyección de cabeceras de correo** | Inyección en Bcc/Cc/From/To, MIME multipart, parámetro boundary |
-| **Ataque JWT** | Bypass `alg: none`, path traversal en `kid`, detección de firma vacía (análisis de decodificación estructural) |
+| **Ataque JWT** | Bypass `alg: none`, path traversal en `kid` (incl. codificado en porcentaje), detección de firma vacía (análisis de decodificación estructural) |
 | **Prototype pollution** | Claves `__proto__`/`constructor`, `__defineGetter__`/`__defineSetter__` |
 
 ### Archivos y datos sensibles (3)
 
 | Detector | Patrones de detección |
 |--------|---------|
-| **Path traversal** | `../`, `..\\`, `php://filter`/`php://input`, byte null, bypass por codificación URL, `/etc/passwd` |
+| **Path traversal** | `../`, `..\\`, `php://filter`/`php://input`, byte null, bypass por codificación URL (insensible a mayúsculas, codificación simple/doble), `/etc/passwd` |
 | **Subida maliciosa** | Lista blanca de extensiones (15) + escaneo de contenido con etiquetas PHP `<?php`/`<?=` |
 | **Fuga de datos** | Números de tarjeta de crédito, AWS Access Key, claves privadas `-----BEGIN`, cadenas de conexión a bases de datos, API Token, JWT Secret, GitHub PAT |
 
@@ -374,38 +374,6 @@ Si este proyecto te resulta útil, ¡agradecemos tu apoyo:
 |------|--------|
 | Alipay | ![Alipay](images/alipay.png) |
 | WeChat Pay | ![WeChat Pay](images/weixinpay.png) |
-
-### Donaciones por transferencia global (transferencia bancaria)
-
-**Información del beneficiario**
-
-- Nombre del beneficiario: WANG KEXUN
-- Número de cuenta del beneficiario: 881015918251
-
-**Banco del beneficiario (ZA Bank)**
-
-- SWIFT Code：`AABLHKHHXXX`
-- Nombre del banco: ZA Bank Limited
-- Código del banco: 387
-- Dirección del banco: Core F, Cyberport 3, 100 Cyberport Road, Hong Kong
-
-**Banco intermediario para transferencias transfronterizas (si es necesario)**
-
-> Ten en cuenta que esta es la información del banco intermediario (corresponsal) para transferencias transfronterizas, no la del banco del beneficiario. Consulta con tu banco emisor si es necesario proporcionar los datos del banco intermediario.
-
-- El banco intermediario para remesas en dólares de Hong Kong (HKD), yuanes (CNY) y dólares estadounidenses (USD) es Citibank:
-  - Nombre del banco: Citibank N.A. Hong Kong
-  - SWIFT Code：`CITIHKHXXXX`
-  - Código del banco: 006
-  - Nombre de la sucursal: Hong Kong Branch
-  - Número de sucursal: 391
-  - Dirección del banco: Citibank Tower, Citibank Plaza, 3 Garden Road, Central, Hong Kong
-- Para otras monedas, el banco intermediario es BNY Mellon:
-  - Nombre del banco: THE BANK OF NEW YORK MELLON
-  - SWIFT Code：`IRVTUS3NXXX`
-  - Dirección del banco: THE BANK OF NEW YORK MELLON, 240 GREENWICH STREET, NEW YORK, United States
-
----
 
 ## English
 

@@ -212,7 +212,7 @@ type Tracker struct {
 | `remote_login` | `CountryOf` দেশ পরিবর্তন নির্ণয় করে (Critical) / IP সাবনেট পরিবর্তন (High), `Check` ও `Observe` উভয়ে ব্যবহৃত | Critical / High |
 | `store_error` | স্টোরেজ পড়তে ব্যর্থ এবং `FailClosed = true` | High |
 
-> `TrustProxyHeaders` ডিফল্টভাবে বন্ধ: `X-Forwarded-For` / `X-Real-IP` ক্লায়েন্টের নিয়ন্ত্রণে, চালু করলে হাইজ্যাকার বাইন্ড করা IP জাল করতে পারে। কেবল নিজের রিভার্স প্রক্সির পেছনে চালু করুন।
+> `TrustProxyHeaders` ডিফল্টভাবে বন্ধ: `X-Forwarded-For` / `X-Real-IP` ক্লায়েন্টের নিয়ন্ত্রণে, চালু করলে হাইজ্যাকার বাইন্ড করা IP জাল করতে পারে। কেবল নিজের রিভার্স প্রক্সির পেছনে চালু করুন। চালু করলে `X-Forwarded-For` ডানদিকের এন্ট্রি নেয় (বিশ্বস্ত প্রক্সি যে অবস্থানে যোগ করে); স্টোরেজে ক্ষতিগ্রস্ত সেশন বাইন্ডিং অজানা token হিসেবে গণ্য হয়।
 > `FailClosed` ডিফল্টভাবে বন্ধ (স্টোরেজ ব্যর্থ হলে অনুমোদন), `httpval.IPBlacklist`-এর সাথে সামঞ্জস্যপূর্ণ। স্টোরেজ কী হলো token-এর SHA-256, তাই স্টোরেজ ফাঁস হলেও সরাসরি ব্যবহারযোগ্য token পাওয়া যায় না।
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // প�
 
 প্যারামিটার `url.Values.Encode()` দিয়ে ক্যানোনিকালাইজ করা হয় (সাজানো + এস্কেপ), map-এর ক্রম ফলাফলকে প্রভাবিত করে না। যাচাইয়ের ক্রম টাইমস্ট্যাম্প → সিগনেচার → nonce কাউন্টার, তাই জাল সিগনেচার বৈধ nonce খরচ করতে পারে না; `Nonces` nil হলে কেবল টাইমস্ট্যাম্প উইন্ডো দিয়ে রিপ্লে সীমিত করা যায়।
 
-`Details["reason"]`-এর মান: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High)।
+`Details["reason"]`-এর মান: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `store_error` (High, `Nonces` স্টোরেজ ব্যর্থ হলে প্রত্যাখ্যাত), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High)।
 
 ## ফাইল আপলোডের সহায়ক ফাংশন
 

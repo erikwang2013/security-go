@@ -46,6 +46,9 @@ func lockKey(identity string) string { return lockPrefix + hashToken(identity) }
 // locked reports whether identity has an unexpired lockout entry and, when it
 // does, until when. A missing or malformed entry reads as unlocked.
 func (t *Tracker) locked(identity string) (bool, time.Time, error) {
+	if t.Store == nil {
+		return false, time.Time{}, errors.New("session: no store")
+	}
 	value, err := t.Store.Load(lockKey(identity))
 	if err != nil {
 		return false, time.Time{}, err

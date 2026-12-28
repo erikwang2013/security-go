@@ -55,7 +55,7 @@ Der vollständige Kreislauf einer Anfrage, vom Eingang über die Erkennung bis z
 | **XSS** | `<script>`, `on[a-z]+=`-Event-Handler, `javascript:`-Pseudo-Protokoll, SVG/CSS-Injektion, `eval()`, `document.cookie` |
 | **SQL-Injektion** | `UNION SELECT` (einschließlich `/**/`-Bypass), `sleep/benchmark/pg_sleep`, boolesche Blindinjektion, `information_schema`-Enumeration, `xp_cmdshell` |
 | **Befehlsinjektion** | Backticks, `$()`, Pipe-Zeichen, `/dev/tcp`, PHP `system/exec/shell_exec`, verkettete Ausführung `&&` `;` `\|\|` |
-| **NoSQL-Injektion** | MongoDB-Operatoren `$ne` `$gt` `$regex` `$where`, `$func`, JSON-Key-Injektion |
+| **NoSQL-Injektion** | MongoDB-Operatoren `$ne` `$gt` `$regex` `$where`, `$func`, JSON-Key-Injektion / Klammerform (`username[$ne]=`) / Objekte ohne Anführungszeichen |
 | **LDAP-Injektion** | Filter-Operatoren `(\|(&(!`, `objectClass=*`, URL-Encoding-Bypass |
 | **XPATH-Injektion** | Boolescher Bypass `' or '1'='1`, `string-length()`, `count()` |
 | **JNDI/Log4Shell** | `${jndi:ldap://`, `${lower:j}`-Verschleierung, `${env:}`-Umgebungsvariablen, `ldap/rmi/dns`-Protokolle |
@@ -67,7 +67,7 @@ Der vollständige Kreislauf einer Anfrage, vom Eingang über die Erkennung bis z
 
 | Detektor | Erkennungsmuster |
 |----------|------------------|
-| **SSRF** | Interne IPs (127/10/172.16/192.168), `169.254.169.254`, IPv6-Loopback, `gopher/dict/file/ftp`-Protokolle |
+| **SSRF** | Interne IPs (127/10/172.16/192.168, IPv6 privat/Link-Local/Gemappt), `169.254.169.254`, dezimale/oktale/hexadezimale IPv4-Formen, `gopher/dict/file/ftp`-Protokolle |
 | **XXE** | `<!ENTITY SYSTEM/PUBLIC`, Parameter-Entitäten `%entity;`, DOCTYPE-Deklaration |
 | **HTTP-Header-Injektion** | CRLF `%0d%0a` / `\r\n`, Set-Cookie/Location/Content-Length-Injektion |
 | **Host-Header-Angriff** | CRLF-Host-Injektion, `X-Forwarded-Host`, `X-Original-URL`-Poisoning |
@@ -75,7 +75,7 @@ Der vollständige Kreislauf einer Anfrage, vom Eingang über die Erkennung bis z
 | **Offene Weiterleitung** | `//evil.com`-protokollrelative URLs, `javascript:/data:`-Pseudo-Protokolle |
 | **CORS-Bypass** | `Origin: null`, `Access-Control-Allow-*`-Header-Injektion |
 | **WebSocket-Entführung** | Upgrade-Header-Injektion, null-Origin-Bypass, `ws://`-URLs |
-| **DNS-Rebinding** | Interne IPs im Host-Header, localhost, kurze Hostnamen ohne TLD |
+| **DNS-Rebinding** | Interne IPs im Host-Header (inkl. IPv6 und kodierter IPv4-Formen), localhost, kurze Hostnamen ohne TLD |
 
 ### HTTP-Protokoll-Validierung (7)
 | **JSON-Verschachtelungstiefe** | Streamt mit `json.Decoder`: erkennt eine JSON-Bombe, sobald Verschachtelungstiefe oder Elementanzahl das Limit überschreiten (Standardtiefe 32). Ungültiges oder abgeschnittenes JSON löst nie aus |
@@ -96,14 +96,14 @@ Der vollständige Kreislauf einer Anfrage, vom Eingang über die Erkennung bis z
 | **Deserialisierung** | `O:Zahl:` / `C:Zahl:`-serialisierte Objekte, `unserialize()`, magische Methoden (`__wakeup`/`__destruct`); deckt PHP- / pickle- / Java- / .NET-Nutzlasten ab |
 | **CSV-Injektion** | `=cmd\|`, `@SUM(`, `+`/`-`-Formelpräfixe, `HYPERLINK`/`DDE` |
 | **E-Mail-Header-Injektion** | Bcc/Cc/From/To-Injektion, MIME-Multipart, boundary-Parameter |
-| **JWT-Angriffe** | `alg: none`-Bypass, `kid`-Pfad-Traversal, Erkennung leerer Signaturen (Struktur-Decodierung) |
+| **JWT-Angriffe** | `alg: none`-Bypass, `kid`-Pfad-Traversal (inkl. prozentkodiert), Erkennung leerer Signaturen (Struktur-Decodierung) |
 | **Prototype-Pollution** | `__proto__`/`constructor`-Keys, `__defineGetter__`/`__defineSetter__` |
 
 ### Dateien und sensible Daten (3)
 
 | Detektor | Erkennungsmuster |
 |----------|------------------|
-| **Pfad-Traversal** | `../`, `..\\`, `php://filter`/`php://input`, Null-Byte, URL-Encoding-Bypass, `/etc/passwd` |
+| **Pfad-Traversal** | `../`, `..\\`, `php://filter`/`php://input`, Null-Byte, URL-Encoding-Bypass (groß-/kleinschreibungsunabhängig, einfach/doppelt kodiert), `/etc/passwd` |
 | **Bösartige Uploads** | Erweiterungs-Whitelist (15 Typen) + Inhalts-Scan nach PHP-Tags `<?php`/`<?=` |
 | **Datenlecks** | Kreditkartennummern, AWS Access Key, private Schlüssel `-----BEGIN`, Datenbank-Verbindungsstrings, API-Token, JWT-Secret, GitHub-PAT |
 
@@ -374,38 +374,6 @@ Wenn dieses Projekt für Sie hilfreich ist, freuen wir uns über eine Spende:
 |---------|---------|
 | Alipay | ![Alipay](images/alipay.png) |
 | WeChat Pay | ![WeChat Pay](images/weixinpay.png) |
-
-### Spende per internationaler Überweisung (Banküberweisung)
-
-**Empfängerinformationen**
-
-- Empfängername: WANG KEXUN
-- Empfängerkontonummer: 881015918251
-
-**Empfängerbank (ZA Bank)**
-
-- SWIFT-Code: `AABLHKHHXXX`
-- Bankname: ZA Bank Limited
-- Bankleitzahl: 387
-- Bankadresse: Core F, Cyberport 3, 100 Cyberport Road, Hong Kong
-
-**Korrespondenzbank für grenzüberschreitende Überweisungen (falls erforderlich)**
-
-> Bitte beachten Sie: Hierbei handelt es sich um Informationen zur Korrespondenzbank (Zwischenbank) für grenzüberschreitende Überweisungen, nicht um die Empfängerbank. Erkundigen Sie sich bei Ihrer Bank, ob Angaben zur Korrespondenzbank benötigt werden.
-
-- Für Überweisungen in Hongkong-Dollar, Chinesischen Renminbi und US-Dollar ist die Korrespondenzbank Citibank:
-  - Bankname: Citibank N.A. Hong Kong
-  - SWIFT-Code: `CITIHKHXXXX`
-  - Bankleitzahl: 006
-  - Filiale: Hong Kong Branch
-  - Filialnummer: 391
-  - Bankadresse: Citibank Tower, Citibank Plaza, 3 Garden Road, Central, Hong Kong
-- Für Überweisungen in anderen Währungen ist die Korrespondenzbank BNY Mellon:
-  - Bankname: THE BANK OF NEW YORK MELLON
-  - SWIFT-Code: `IRVTUS3NXXX`
-  - Bankadresse: THE BANK OF NEW YORK MELLON, 240 GREENWICH STREET, NEW YORK, United States
-
----
 
 ## Englisch
 

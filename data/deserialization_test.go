@@ -46,7 +46,10 @@ func TestDeserialization(t *testing.T) {
 
 		// Python pickle.
 		{"python pickle protocol 5", "\x80\x05c\nos\nsystem\n(S'calc'\ntR.", true, "python", false},
+		{"python pickle protocol 0 os.system", "cos\nsystem\n(S'calc'\ntR.", true, "python", false},
 		{"python pickle global main", "c__main__\n", true, "python", false},
+		{"python pickle global builtin", "c__builtin__\neval\n(S'1'\ntR.", true, "python", false},
+		{"python pickle global builtins", "cbuiltins\neval\n", true, "python", false},
 		{"python __reduce__", "__reduce__()", true, "python", false},
 
 		// Java.

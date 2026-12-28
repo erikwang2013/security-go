@@ -222,3 +222,42 @@ func TestFileSaveHonorsRecordedWindow(t *testing.T) {
 		t.Fatalf("record inside its 10m window was dropped on save: Get = %d, want 1", got)
 	}
 }
+
+// Incr used to replace the whole record when the counter window elapsed,
+// dropping BlockUntil and letting a banned IP unblock itself.
+func TestFileIncrKeepsBlockAcrossWindowReset(t *testing.T) {
+	f, _ := NewFile(filepath.Join(t.TempDir(), "data.json"))
+	defer f.Close()
+
+	if _, err := f.Incr("bad", 10*time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Block("bad", time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(25 * time.Millisecond)
+	if _, err := f.Incr("bad", 10*time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	if blocked, _ := f.IsBlocked("bad"); !blocked {
+		t.Fatal("counter window reset cleared an active block")
+	}
+}
+
+func TestFileStateFilePermissions(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "data.json")
+	f, _ := NewFile(path)
+	if _, err := f.Incr("ip", time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if perm := info.Mode().Perm(); perm != 0600 {
+		t.Fatalf("state file mode = %o, want 0600", perm)
+	}
+}

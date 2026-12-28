@@ -212,7 +212,7 @@ type Tracker struct {
 | `remote_login` | `CountryOf` がクロスカントリーと判定（Critical）/ IP が別サブネット（High）。`Check` と `Observe` で共通 | Critical / High |
 | `store_error` | ストレージ読み取り失敗かつ `FailClosed = true` | High |
 
-> `TrustProxyHeaders` はデフォルトで無効：`X-Forwarded-For` / `X-Real-IP` はクライアントが制御できるため、有効にするとハイジャック者がバインドされた IP を偽装できます。自前のリバースプロキシ配下でのみ有効にしてください。
+> `TrustProxyHeaders` はデフォルトで無効：`X-Forwarded-For` / `X-Real-IP` はクライアントが制御できるため、有効にするとハイジャック者がバインドされた IP を偽装できます。自前のリバースプロキシ配下でのみ有効にしてください。 有効にすると `X-Forwarded-For` は最も右のエントリ（信頼できるプロキシが追加する位置）を採用し、ストレージ内の破損したセッション バインディングは不明な token として扱われます。
 > `FailClosed` はデフォルトで無効（ストレージ障害時は通過）、`httpval.IPBlacklist` と同様です。ストレージのキーは token の SHA-256 であり、ストレージが漏洩しても直接利用可能な token は得られません。
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // パ�
 
 パラメータは `url.Values.Encode()` で正規化され（ソート + エスケープ）、map の順序は結果に影響しません。検証順序はタイムスタンプ → 署名 → nonce カウンターであるため、偽造署名が正当な nonce を消費することはできません。`Nonces` が nil の場合、リプレイの制限はタイムスタンプウィンドウのみになります。
 
-`Details["reason"]` の値：`signer_not_configured`（Critical）、`signature_mismatch`（Critical）、`replay`（Critical）、`signature_malformed`、`timestamp_invalid`、`signature_expired`、`timestamp_in_future`（High）。
+`Details["reason"]` の値：`signer_not_configured`（Critical）、`signature_mismatch`（Critical）、`replay`（Critical）、`store_error`（High、`Nonces` ストレージ失敗時は拒否）、`signature_malformed`、`timestamp_invalid`、`signature_expired`、`timestamp_in_future`（High）。
 
 ## ファイルアップロード補助関数
 

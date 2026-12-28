@@ -61,17 +61,21 @@ func (j *JWTAttack) Detect(input string) *security.Result {
 		}
 	}
 
-	// Check kid for path traversal
-	if kid, ok := header["kid"].(string); ok && (strings.Contains(kid, "../") || strings.Contains(kid, `..\`)) {
-		return &security.Result{
-			Name:     j.Name(),
-			Detected: true,
-			Message:  "JWT kid contains path traversal sequence",
-			Severity: security.SeverityCritical,
-			Details: map[string]interface{}{
-				"reason": "kid_path_traversal",
-				"kid":    kid,
-			},
+	// Check kid for path traversal, including percent-encoded separators
+	if kid, ok := header["kid"].(string); ok {
+		lower := strings.ToLower(kid)
+		if strings.Contains(kid, "../") || strings.Contains(kid, `..\`) ||
+			strings.Contains(lower, "%2e%2e") || strings.Contains(lower, "..%2f") || strings.Contains(lower, "..%5c") {
+			return &security.Result{
+				Name:     j.Name(),
+				Detected: true,
+				Message:  "JWT kid contains path traversal sequence",
+				Severity: security.SeverityCritical,
+				Details: map[string]interface{}{
+					"reason": "kid_path_traversal",
+					"kid":    kid,
+				},
+			}
 		}
 	}
 

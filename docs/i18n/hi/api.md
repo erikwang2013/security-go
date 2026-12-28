@@ -212,7 +212,7 @@ type Tracker struct {
 | `remote_login` | `CountryOf` से देश बदलाव (Critical) / IP सबनेट बदलाव (High), `Check` और `Observe` साझा | Critical / High |
 | `store_error` | स्टोरेज पढ़ने में विफलता और `FailClosed = true` | High |
 
-> `TrustProxyHeaders` डिफ़ॉल्ट रूप से बंद है: `X-Forwarded-For` / `X-Real-IP` क्लाइंट द्वारा नियंत्रित हो सकते हैं, चालू करने पर हाईजैकर बाइंड किए गए IP को नकली बना सकता है। इसे केवल अपने रिवर्स प्रॉक्सी के बाद ही चालू करें।
+> `TrustProxyHeaders` डिफ़ॉल्ट रूप से बंद है: `X-Forwarded-For` / `X-Real-IP` क्लाइंट द्वारा नियंत्रित हो सकते हैं, चालू करने पर हाईजैकर बाइंड किए गए IP को नकली बना सकता है। इसे केवल अपने रिवर्स प्रॉक्सी के बाद ही चालू करें। चालू होने पर `X-Forwarded-For` सबसे दायाँ प्रविष्टि लेता है (विश्वसनीय प्रॉक्सी द्वारा जोड़ी गई स्थिति); स्टोरेज में भ्रष्ट सत्र बाइंडिंग को अज्ञात token माना जाता है।
 > `FailClosed` डिफ़ॉल्ट रूप से बंद है (स्टोरेज विफलता पर अनुमति), `httpval.IPBlacklist` के समान। स्टोरेज कुंजी token का SHA-256 है, स्टोरेज लीक होने पर सीधे उपयोग योग्य token नहीं मिलता।
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // प�
 
 पैरामीटर `url.Values.Encode()` से सामान्यीकृत होते हैं (क्रमबद्ध + एस्केप), map का क्रम परिणाम को प्रभावित नहीं करता। सत्यापन क्रम टाइमस्टैम्प → सिग्नेचर → nonce काउंटर है, इसलिए नकली सिग्नेचर वैध nonce को खर्च नहीं कर सकता; `Nonces` nil होने पर रीप्ले को केवल टाइमस्टैम्प विंडो सीमित करती है।
 
-`Details["reason"]` के मान: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High)।
+`Details["reason"]` के मान: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `store_error` (High, `Nonces` स्टोरेज विफल होने पर अस्वीकृत), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High)।
 
 ## फ़ाइल अपलोड सहायक फ़ंक्शन
 

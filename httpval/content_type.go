@@ -4,6 +4,7 @@ package httpval
 
 import (
 	"mime"
+	"strings"
 
 	"github.com/erikwang2013/security-go"
 )
@@ -17,7 +18,7 @@ type ContentType struct {
 func NewContentType(allowed []string) *ContentType {
 	ct := &ContentType{Allowed: make(map[string]bool)}
 	for _, a := range allowed {
-		ct.Allowed[a] = true
+		ct.Allowed[strings.ToLower(strings.TrimSpace(a))] = true
 	}
 	return ct
 }

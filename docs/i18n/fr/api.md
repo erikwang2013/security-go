@@ -212,7 +212,7 @@ Valeurs de `Details["reason"]` :
 | `remote_login` | `CountryOf` détecte un changement de pays (Critical) / de sous-réseau IP (High), partagé par `Check` et `Observe` | Critical / High |
 | `store_error` | Échec de lecture du stockage et `FailClosed = true` | High |
 
-> `TrustProxyHeaders` est désactivé par défaut : `X-Forwarded-For` / `X-Real-IP` sont contrôlables par le client ; une fois activés, un attaquant peut falsifier l'IP liée. Ne l'activez qu'après un reverse proxy dédié.
+> `TrustProxyHeaders` est désactivé par défaut : `X-Forwarded-For` / `X-Real-IP` sont contrôlables par le client ; une fois activés, un attaquant peut falsifier l'IP liée. Ne l'activez qu'après un reverse proxy dédié. Une fois activé, `X-Forwarded-For` prend l'entrée la plus à droite (la position ajoutée par le proxy de confiance) ; les liaisons de session corrompues dans le stockage sont traitées comme un token inconnu.
 > `FailClosed` est désactivé par défaut (passage en cas de panne de stockage), comme pour `httpval.IPBlacklist`. La clé de stockage est le SHA-256 du token ; une fuite du stockage ne donne pas directement un token utilisable.
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // Para
 
 Les paramètres sont normalisés avec `url.Values.Encode()` (tri + échappement), l'ordre du map n'affecte pas le résultat. L'ordre de vérification est horodatage → signature → compteur de nonce ; une signature falsifiée ne peut donc pas consommer un nonce légitime. Lorsque `Nonces` est nil, seule la fenêtre d'horodatage limite la relecture.
 
-Valeurs de `Details["reason"]` : `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
+Valeurs de `Details["reason"]` : `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `store_error` (High, refusé en cas d'échec du stockage `Nonces`), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
 
 ## Fonctions utilitaires d'upload de fichiers
 

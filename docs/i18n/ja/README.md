@@ -54,7 +54,7 @@ Go 言語で書かれた攻撃検出パッケージ。**36 個の検出器**、*
 | **XSS** | `<script>`、`on[a-z]+=` イベントハンドラ、`javascript:` 疑似プロトコル、SVG/CSS インジェクション、`eval()`、`document.cookie` |
 | **SQL インジェクション** | `UNION SELECT`（`/**/` バイパス含む）、`sleep/benchmark/pg_sleep`、ブールベース盲注、`information_schema` 列挙、`xp_cmdshell` |
 | **コマンドインジェクション** | バッククォート、`$()`、パイプ、`/dev/tcp`、PHP `system/exec/shell_exec`、チェーン実行 `&&` `;` `\|\|` |
-| **NoSQL インジェクション** | MongoDB `$ne` `$gt` `$regex` `$where` 演算子、`$func`、JSON キーインジェクション |
+| **NoSQL インジェクション** | MongoDB `$ne` `$gt` `$regex` `$where` 演算子、`$func`、JSON キーインジェクション / 角括弧形式（`username[$ne]=`）/ クォートなしオブジェクト |
 | **LDAP インジェクション** | フィルタ演算子 `(\|(&(!`、`objectClass=*`、URL エンコードバイパス |
 | **XPATH インジェクション** | ブールバイパス `' or '1'='1`、`string-length()`、`count()` |
 | **JNDI/Log4Shell** | `${jndi:ldap://`、`${lower:j}` 難読化、`${env:}` 環境変数、`ldap/rmi/dns` プロトコル |
@@ -66,7 +66,7 @@ Go 言語で書かれた攻撃検出パッケージ。**36 個の検出器**、*
 
 | 検出器 | 検出パターン |
 |--------|---------|
-| **SSRF** | 内部 IP（127/10/172.16/192.168）、`169.254.169.254`、IPv6 loopback、`gopher/dict/file/ftp` プロトコル |
+| **SSRF** | 内部 IP（127/10/172.16/192.168、IPv6 プライベート/リンクローカル/マップド）、`169.254.169.254`、10 進/8 進/16 進 IPv4 表現、`gopher/dict/file/ftp` プロトコル |
 | **XXE** | `<!ENTITY SYSTEM/PUBLIC`、パラメータエンティティ `%entity;`、DOCTYPE 宣言 |
 | **HTTP ヘッダーインジェクション** | CRLF `%0d%0a` / `\r\n`、Set-Cookie/Location/Content-Length インジェクション |
 | **Host ヘッダー攻撃** | CRLF Host インジェクション、`X-Forwarded-Host`、`X-Original-URL` ポイズニング |
@@ -74,7 +74,7 @@ Go 言語で書かれた攻撃検出パッケージ。**36 個の検出器**、*
 | **開放リダイレクト** | `//evil.com` プロトコル相対 URL、`javascript:/data:` 疑似プロトコル |
 | **CORS バイパス** | `Origin: null`、`Access-Control-Allow-*` ヘッダーインジェクション |
 | **WebSocket ハイジャック** | Upgrade ヘッダーインジェクション、null Origin バイパス、`ws://` URL |
-| **DNS リバインディング** | Host ヘッダー内の内部 IP、localhost、TLD なしの短いホスト名 |
+| **DNS リバインディング** | Host ヘッダー内の内部 IP（IPv6 およびエンコードされた IPv4 表現を含む）、localhost、TLD なしの短いホスト名 |
 
 ### HTTP プロトコル層バリデーション (7)
 | **JSON ネスト深度** | `json.Decoder` によるストリーム走査。ネスト深度または要素数が上限を超えると JSON ボムとして検出（既定深度 32）。不正・切り詰められた JSON では決して発報しません |
@@ -95,14 +95,14 @@ Go 言語で書かれた攻撃検出パッケージ。**36 個の検出器**、*
 | **デシリアライゼーション** | `O:数字:` / `C:数字:` シリアライズオブジェクト、`unserialize()`、マジックメソッド（`__wakeup`/`__destruct`）。PHP / pickle / Java / .NET のペイロードに対応 |
 | **CSV インジェクション** | `=cmd\|`、`@SUM(`、`+`/`-` 数式プレフィックス、`HYPERLINK`/`DDE` |
 | **メールヘッダーインジェクション** | Bcc/Cc/From/To インジェクション、MIME multipart、boundary パラメータ |
-| **JWT 攻撃** | `alg: none` バイパス、`kid` パストラバーサル、空シグネチャ検出（構造デコード解析） |
+| **JWT 攻撃** | `alg: none` バイパス、`kid` パストラバーサル（パーセントエンコードを含む）、空シグネチャ検出（構造デコード解析） |
 | **プロトタイプ汚染** | `__proto__`/`constructor` キー、`__defineGetter__`/`__defineSetter__` |
 
 ### ファイル・機密データ (3)
 
 | 検出器 | 検出パターン |
 |--------|---------|
-| **パストラバーサル** | `../`、`..\\`、`php://filter`/`php://input`、null バイト、URL エンコードバイパス、`/etc/passwd` |
+| **パストラバーサル** | `../`、`..\\`、`php://filter`/`php://input`、null バイト、URL エンコードバイパス（大文字小文字非区別、単一/二重エンコード）、`/etc/passwd` |
 | **悪意のあるアップロード** | 拡張子ホワイトリスト（15 種）+ PHP タグ `<?php`/`<?=` 内容スキャン |
 | **データ漏洩** | クレジットカード番号、AWS Access Key、秘密鍵 `-----BEGIN`、データベース接続文字列、API トークン、JWT シークレット、GitHub PAT |
 
@@ -373,38 +373,6 @@ http.Handle("/pet.svg", pet.MoodHandler(func(r *http.Request) pet.Mood {
 |------|--------|
 | Alipay | ![Alipay](images/alipay.png) |
 | WeChat Pay | ![WeChat Pay](images/weixinpay.png) |
-
-### 海外送金での支援（銀行振込）
-
-**受取人情報**
-
-- 受取人氏名：WANG KEXUN
-- 受取口座番号：881015918251
-
-**受取銀行（ZA Bank）**
-
-- SWIFT Code：`AABLHKHHXXX`
-- 銀行名：ZA Bank Limited
-- 銀行番号：387
-- 銀行住所：Core F, Cyberport 3, 100 Cyberport Road, Hong Kong
-
-**越境送金の代理銀行（必要な場合）**
-
-> ご注意：これは越境送金の代理銀行（中継銀行）の情報であり、受取銀行の情報ではありません。ご利用の送金銀行に、代理銀行の情報が必要かどうかをお問い合わせください。
-
-- 香港ドル・人民元・米ドルを送金する場合の代理銀行は Citibank です：
-  - 銀行名：Citibank N.A. Hong Kong
-  - SWIFT Code：`CITIHKHXXXX`
-  - 銀行番号：006
-  - 支店名：Hong Kong Branch
-  - 支店番号：391
-  - 銀行住所：Citibank Tower, Citibank Plaza, 3 Garden Road, Central, Hong Kong
-- その他の通貨を送金する場合の代理銀行は BNY Mellon です：
-  - 銀行名：THE BANK OF NEW YORK MELLON
-  - SWIFT Code：`IRVTUS3NXXX`
-  - 銀行住所：THE BANK OF NEW YORK MELLON, 240 GREENWICH STREET, NEW YORK, United States
-
----
 
 ## English
 

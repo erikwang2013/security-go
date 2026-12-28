@@ -14,8 +14,10 @@ var protoPollutionPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)__lookupGetter__\s*\(`),
 	regexp.MustCompile(`(?i)__lookupSetter__\s*\(`),
 	regexp.MustCompile(`(?i)\[\[__proto__\]\]`),
+	regexp.MustCompile(`(?i)\[\s*["']__proto__["']\s*\]`),
 	regexp.MustCompile(`\.__proto__\s*=`),
 	regexp.MustCompile(`(?i)\bconstructor\b\s*\[\s*['"]prototype['"]\s*\]`),
+	regexp.MustCompile(`(?i)\bconstructor\s*\.\s*prototype\b`),
 }
 
 // bare JSON object keys ("constructor": x) are common in legit JSON

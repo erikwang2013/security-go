@@ -11,8 +11,8 @@ import (
 var pathTraversalPatterns = []*regexp.Regexp{
 	// encoded forms and wrappers are deliberate evasion, and real traversal
 	// attacks carry the target path (/etc/passwd, file:///...): all High
-	regexp.MustCompile(`%2e%2e[/\\]`),
-	regexp.MustCompile(`%252e%252e[/\\]`),
+	regexp.MustCompile(`(?i)%2e%2e(?:[/\\]|%2f|%5c)`),
+	regexp.MustCompile(`(?i)%252e%252e(?:[/\\]|%252f|%255c)`),
 	regexp.MustCompile(`(?i)\.\.%2f`),
 	regexp.MustCompile(`(?i)\.\.%5c`),
 	regexp.MustCompile(`(?i)php://filter`),

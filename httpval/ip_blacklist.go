@@ -3,6 +3,9 @@
 package httpval
 
 import (
+	"errors"
+	"net"
+	"strings"
 	"time"
 
 	"github.com/erikwang2013/security-go"
@@ -35,7 +38,11 @@ func (b *IPBlacklist) Name() string {
 
 // Detect checks whether the given IP is currently blocked.
 func (b *IPBlacklist) Detect(input string) *security.Result {
-	blocked, err := b.Storage.IsBlocked(input)
+	if b.Storage == nil {
+		return &security.Result{Name: b.Name(), Detected: false}
+	}
+	ip := normalizeIP(input)
+	blocked, err := b.Storage.IsBlocked(ip)
 	if err != nil {
 		return &security.Result{Name: b.Name(), Detected: false}
 	}
@@ -53,6 +60,10 @@ func (b *IPBlacklist) Detect(input string) *security.Result {
 // RecordAttack increments the attack counter for the given IP. If the
 // threshold is reached within the window, the IP is blocked and returns true.
 func (b *IPBlacklist) RecordAttack(ip string) (bool, error) {
+	if b.Storage == nil {
+		return false, errors.New("httpval: no storage")
+	}
+	ip = normalizeIP(ip)
 	count, err := b.Storage.Incr(ip, b.Window)
 	if err != nil {
 		return false, err
@@ -64,4 +75,13 @@ func (b *IPBlacklist) RecordAttack(ip string) (bool, error) {
 		return true, nil
 	}
 	return false, nil
+}
+
+// normalizeIP canonicalizes textual IP forms (IPv6 case/compression,
+// IPv4-mapped IPv6) so the same address cannot dodge a ban by spelling.
+func normalizeIP(ip string) string {
+	if parsed := net.ParseIP(strings.TrimSpace(ip)); parsed != nil {
+		return parsed.String()
+	}
+	return ip
 }

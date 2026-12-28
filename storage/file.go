@@ -51,7 +51,12 @@ func (f *File) Incr(key string, window time.Duration) (int, error) {
 	now := time.Now()
 	r, ok := f.records[key]
 	if !ok || now.Sub(r.WindowStart) > window {
-		f.records[key] = &record{Key: key, Count: 1, WindowStart: now, Window: window}
+		next := &record{Key: key, Count: 1, WindowStart: now, Window: window}
+		if ok {
+			// Resetting the counter window must not clear an active ban.
+			next.BlockUntil = r.BlockUntil
+		}
+		f.records[key] = next
 		f.dirty = true
 		return 1, nil
 	}
@@ -136,7 +141,7 @@ func (f *File) saveLocked() error {
 			os.Remove(name)
 		}
 	}()
-	if err := tmp.Chmod(0644); err != nil {
+	if err := tmp.Chmod(0600); err != nil {
 		tmp.Close()
 		return err
 	}

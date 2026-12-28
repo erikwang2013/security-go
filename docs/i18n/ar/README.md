@@ -55,7 +55,7 @@
 | **XSS** | `<script>`، معالجات الأحداث `on[a-z]+=`، البروتوكول الزائف `javascript:`، حقن SVG/CSS، `eval()`، `document.cookie` |
 | **حقن SQL** | `UNION SELECT` (بما في ذلك الالتفاف عبر `/**/`)، `sleep/benchmark/pg_sleep`، الحقن الأعمى المنطقي، تعداد `information_schema`، `xp_cmdshell` |
 | **حقن الأوامر** | علامات الاقتباس الخلفية، `$()`، الأنابيب `|`، `/dev/tcp`، دوال PHP `system/exec/shell_exec`، التنفيذ المتسلسل `&&` `;` `\|\|` |
-| **حقن NoSQL** | عوامل تشغيل MongoDB `$ne` `$gt` `$regex` `$where`، `$func`، حقن مفاتيح JSON |
+| **حقن NoSQL** | عوامل تشغيل MongoDB `$ne` `$gt` `$regex` `$where`، `$func`، حقن مفاتيح JSON / صيغة الأقواس (`username[$ne]=`) / كائنات بلا علامات اقتباس |
 | **حقن LDAP** | عوامل تشغيل الفلترة `(\|(&(!`، `objectClass=*`، التفاف عبر ترميز URL |
 | **حقن XPATH** | التفاف منطقي `' or '1'='1`، `string-length()`، `count()` |
 | **JNDI/Log4Shell** | `${jndi:ldap://`، تشويش `${lower:j}`، متغيرات البيئة `${env:}`، بروتوكولات `ldap/rmi/dns` |
@@ -67,7 +67,7 @@
 
 | الكاشف | أنماط الكشف |
 |--------|---------|
-| **SSRF** | عناوين IP الداخلية (127/10/172.16/192.168)، `169.254.169.254`، IPv6 loopback، بروتوكولات `gopher/dict/file/ftp` |
+| **SSRF** | عناوين IP الداخلية (127/10/172.16/192.168، IPv6 خاصة/رابط محلي/معيّنة)، `169.254.169.254`، صيغ IPv4 عشرية/ثمانية/ست عشرية، بروتوكولات `gopher/dict/file/ftp` |
 | **XXE** | `<!ENTITY SYSTEM/PUBLIC`، الكيانات المعلمية `%entity;`، إعلان DOCTYPE |
 | **حقن ترويسات HTTP** | CRLF `%0d%0a` / `\r\n`، حقن Set-Cookie/Location/Content-Length |
 | **هجوم ترويسة Host** | حقن CRLF في Host، تسميم `X-Forwarded-Host`، `X-Original-URL` |
@@ -75,7 +75,7 @@
 | **إعادة التوجيه المفتوحة** | عناوين URL نسبية للبروتوكول `//evil.com`، بروتوكولات زائفة `javascript:/data:` |
 | **تجاوز CORS** | `Origin: null`، حقن ترويسات `Access-Control-Allow-*` |
 | **اختطاف WebSocket** | حقن ترويسة Upgrade، تجاوز Origin فارغ، عناوين `ws://` |
-| **إعادة ربط DNS** | عناوين IP داخلية في ترويسة Host، localhost، أسماء مضيفين قصيرة بلا TLD |
+| **إعادة ربط DNS** | عناوين IP داخلية في ترويسة Host (بما فيها IPv6 وصيغ IPv4 المُرمَّزة)، localhost، أسماء مضيفين قصيرة بلا TLD |
 
 ### التحقق من طبقة بروتوكول HTTP (7)
 | **عمق تداخل JSON** | مسح تدفقي عبر `json.Decoder`: يُعتبر قنبلة JSON عند تجاوز عمق التداخل أو عدد العناصر الحدّ (العمق الافتراضي 32)؛ لا يُنبّه على JSON غير الصالح أو المقطوع |
@@ -96,14 +96,14 @@
 | **إلغاء تسلسل** | كائنات متسلسلة `O:رقم:` / `C:رقم:`، `unserialize()`، الطرق السحرية (`__wakeup`/`__destruct`)؛ يغطي حِزم PHP / pickle / Java / .NET |
 | **حقن CSV** | `=cmd\|`، `@SUM(`، بادئات الصيغ `+`/`-`، `HYPERLINK`/`DDE` |
 | **حقن ترويسات البريد** | حقن Bcc/Cc/From/To، MIME multipart، معامل boundary |
-| **هجوم JWT** | تجاوز `alg: none`، اجتياز المسار عبر `kid`، كشف التوقيع الفارغ (تحليل فك البنية) |
+| **هجوم JWT** | تجاوز `alg: none`، اجتياز المسار عبر `kid` (بما في ذلك المُرمَّز بالنسبة المئوية)، كشف التوقيع الفارغ (تحليل فك البنية) |
 | **تلوث النماذج الأولية** | مفاتيح `__proto__`/`constructor`، `__defineGetter__`/`__defineSetter__` |
 
 ### الملفات والبيانات الحساسة (3)
 
 | الكاشف | أنماط الكشف |
 |--------|---------|
-| **اجتياز المسار** | `../`، `..\\`، `php://filter`/`php://input`، البايت الفارغ، التفاف عبر ترميز URL، `/etc/passwd` |
+| **اجتياز المسار** | `../`، `..\\`، `php://filter`/`php://input`، البايت الفارغ، التفاف عبر ترميز URL (غير حساس لحالة الأحرف، ترميز أحادي/مزدوج)، `/etc/passwd` |
 | **الرفع الخبيث** | قائمة بيضاء للامتدادات (15 نوعًا) + فحص محتوى وسوم PHP `<?php`/`<?=` |
 | **تسريب البيانات** | أرقام بطاقات الائتمان، AWS Access Key، المفاتيح الخاصة `-----BEGIN`، سلاسل اتصال قواعد البيانات، API Token، JWT Secret، GitHub PAT |
 
@@ -374,38 +374,6 @@ http.Handle("/pet.svg", pet.MoodHandler(func(r *http.Request) pet.Mood {
 |------|--------|
 | Alipay (علي باي) | ![Alipay](images/alipay.png) |
 | WeChat Pay (وي تشات باي) | ![WeChat Pay](images/weixinpay.png) |
-
-### تبرع عبر التحويل المصرفي الدولي (حوالة بنكية)
-
-**معلومات المستفيد**
-
-- اسم المستفيد: WANG KEXUN
-- رقم حساب المستفيد: 881015918251
-
-**البنك المستفيد (ZA Bank)**
-
-- رمز SWIFT: `AABLHKHHXXX`
-- اسم البنك: ZA Bank Limited
-- رقم البنك: 387
-- عنوان البنك: Core F, Cyberport 3, 100 Cyberport Road, Hong Kong
-
-**البنك الوسيط للتحويلات الدولية (عند الحاجة)**
-
-> يُرجى الانتباه: هذه معلومات البنك الوسيط (بنك التحويل) للتحويلات الدولية، وليست معلومات البنك المستفيد. يُرجى الاستفسار من البنك المُرسِل عما إذا كان مطلوبًا تقديم معلومات البنك الوسيط للتحويلات الدولية.
-
-- البنك الوسيط لتحويلات الدولار الهونغ كونغي (HKD) واليوان (CNY) والدولار الأمريكي (USD) هو Citibank:
-  - اسم البنك: Citibank N.A. Hong Kong
-  - رمز SWIFT: `CITIHKHXXXX`
-  - رقم البنك: 006
-  - اسم الفرع: Hong Kong Branch
-  - رقم الفرع: 391
-  - عنوان البنك: Citibank Tower, Citibank Plaza, 3 Garden Road, Central, Hong Kong
-- البنك الوسيط للعملات الأخرى هو BNY Mellon:
-  - اسم البنك: THE BANK OF NEW YORK MELLON
-  - رمز SWIFT: `IRVTUS3NXXX`
-  - عنوان البنك: THE BANK OF NEW YORK MELLON, 240 GREENWICH STREET, NEW YORK, United States
-
----
 
 ## English
 

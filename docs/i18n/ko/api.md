@@ -212,7 +212,7 @@ type Tracker struct {
 | `remote_login` | `CountryOf`가 국가 간 이동(Critical) / IP 대역 간 이동(High)으로 판정, `Check`와 `Observe` 공용 | Critical / High |
 | `store_error` | 저장소 읽기 실패이고 `FailClosed = true` | High |
 
-> `TrustProxyHeaders`는 기본적으로 비활성화됩니다: `X-Forwarded-For` / `X-Real-IP`는 클라이언트가 제어할 수 있으므로 활성화하면 하이재커가 바인딩된 IP를 위조할 수 있습니다. 자체 리버스 프록시 뒤에서만 활성화하세요.
+> `TrustProxyHeaders`는 기본적으로 비활성화됩니다: `X-Forwarded-For` / `X-Real-IP`는 클라이언트가 제어할 수 있으므로 활성화하면 하이재커가 바인딩된 IP를 위조할 수 있습니다. 자체 리버스 프록시 뒤에서만 활성화하세요. 활성화하면 `X-Forwarded-For`는 가장 오른쪽 항목(신뢰할 수 있는 프록시가 추가한 위치)을 사용하며, 저장소의 손상된 세션 바인딩은 알 수 없는 token으로 처리됩니다.
 > `FailClosed`는 기본적으로 비활성화됩니다(저장소 장애 시 통과), `httpval.IPBlacklist`와 동일합니다. 저장 키는 token의 SHA-256이므로 저장소가 유출되어도 사용 가능한 token을 직접 얻을 수 없습니다.
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // 파�
 
 파라미터는 `url.Values.Encode()`로 정규화되며(정렬 + 이스케이프), map 순서는 결과에 영향을 주지 않습니다. 검증 순서는 타임스탬프 → 서명 → nonce 카운트이므로 위조 서명은 유효한 nonce를 소모할 수 없습니다; `Nonces`가 nil이면 타임스탬프 윈도우로만 재전송을 제한할 수 있습니다.
 
-`Details["reason"]` 값: `signer_not_configured`(Critical), `signature_mismatch`(Critical), `replay`(Critical), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future`(High).
+`Details["reason"]` 값: `signer_not_configured`(Critical), `signature_mismatch`(Critical), `replay`(Critical), `store_error`(High, `Nonces` 저장소 실패 시 거부), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future`(High).
 
 ## 파일 업로드 도우미 함수
 

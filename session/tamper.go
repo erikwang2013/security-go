@@ -102,7 +102,11 @@ func (s *Signer) Verify(params map[string]string, sig string) *security.Result {
 
 	if s.Nonces != nil {
 		count, err := s.Nonces.Incr(nonceKeyPrefix+nonce, 2*s.maxSkew())
-		if err == nil && count > 1 {
+		if err != nil {
+			// Without the nonce store replay protection cannot be enforced.
+			return deny(s.Name(), "store_error", "nonce store unavailable: "+err.Error(), security.SeverityHigh)
+		}
+		if count > 1 {
 			return deny(s.Name(), "replay", "signature nonce has already been used", security.SeverityCritical)
 		}
 	}

@@ -27,6 +27,7 @@ func TestXSS(t *testing.T) {
 		{"<body onload=alert(1)>", true},
 		{"<input onfocus=alert(1)>", true},
 		{"<div onmouseover=alert(1)>", true},
+		{"<div/onmouseover=alert(1)>", true},
 		{"javascript:eval('xss')", true},
 		{"JavaScript:alert(1)", true},
 		{"<iframe src=evil.com>", true},
@@ -43,6 +44,8 @@ func TestXSS(t *testing.T) {
 		{"<base href=evil.com>", true},
 		{"fromCharCode(97,108,101,114,116)", true},
 		{"&#x3c;script&#x3e;", true},
+		{"&#x0003c;script&#x0003e;", true},
+		{"&#0060;script", true},
 		// benign / boundary
 		{"hello world", false},
 		{"normal text without html", false},

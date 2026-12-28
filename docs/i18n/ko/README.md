@@ -54,7 +54,7 @@ Go 언어로 작성된 공격 탐지 패키지로, **36개의 감지기**, **6�
 | **XSS** | `<script>`, `on[a-z]+=` 이벤트 핸들러, `javascript:` 가상 프로토콜, SVG/CSS 주입, `eval()`, `document.cookie` |
 | **SQL 주입** | `UNION SELECT`(`/**/` 우회 포함), `sleep/benchmark/pg_sleep`, 부울 블라인드, `information_schema` 열거, `xp_cmdshell` |
 | **명령 주입** | 백틱, `$()`, 파이프 문자, `/dev/tcp`, PHP `system/exec/shell_exec`, 연쇄 실행 `&&` `;` `\|\|` |
-| **NoSQL 주입** | MongoDB `$ne` `$gt` `$regex` `$where` 연산자, `$func`, JSON 키 주입 |
+| **NoSQL 주입** | MongoDB `$ne` `$gt` `$regex` `$where` 연산자, `$func`, JSON 키 주입 / 대괄호 형식(`username[$ne]=`) / 따옴표 없는 객체 |
 | **LDAP 주입** | 필터 연산자 `(\|(&(!`, `objectClass=*`, URL 인코딩 우회 |
 | **XPATH 주입** | 부울 우회 `' or '1'='1`, `string-length()`, `count()` |
 | **JNDI/Log4Shell** | `${jndi:ldap://`, `${lower:j}` 난독화, `${env:}` 환경 변수, `ldap/rmi/dns` 프로토콜 |
@@ -66,7 +66,7 @@ Go 언어로 작성된 공격 탐지 패키지로, **36개의 감지기**, **6�
 
 | 감지기 | 감지 패턴 |
 |--------|---------|
-| **SSRF** | 내부망 IP(127/10/172.16/192.168), `169.254.169.254`, IPv6 루프백, `gopher/dict/file/ftp` 프로토콜 |
+| **SSRF** | 내부망 IP(127/10/172.16/192.168, IPv6 사설/링크 로컬/매핑), `169.254.169.254`, 10진/8진/16진 IPv4 표기, `gopher/dict/file/ftp` 프로토콜 |
 | **XXE** | `<!ENTITY SYSTEM/PUBLIC`, 매개변수 엔티티 `%entity;`, DOCTYPE 선언 |
 | **HTTP 헤더 주입** | CRLF `%0d%0a` / `\r\n`, Set-Cookie/Location/Content-Length 주입 |
 | **Host 헤더 공격** | CRLF Host 주입, `X-Forwarded-Host`, `X-Original-URL` 포이즈닝 |
@@ -74,7 +74,7 @@ Go 언어로 작성된 공격 탐지 패키지로, **36개의 감지기**, **6�
 | **오픈 리다이렉트** | `//evil.com` 프로토콜 상대 URL, `javascript:/data:` 가상 프로토콜 |
 | **CORS 우회** | `Origin: null`, `Access-Control-Allow-*` 헤더 주입 |
 | **WebSocket 하이재킹** | Upgrade 헤더 주입, null Origin 우회, `ws://` URL |
-| **DNS 리바인딩** | Host 헤더 내부망 IP, localhost, TLD 없는 짧은 호스트명 |
+| **DNS 리바인딩** | Host 헤더 내부망 IP(IPv6 및 인코딩된 IPv4 표기 포함), localhost, TLD 없는 짧은 호스트명 |
 
 ### HTTP 프로토콜 계층 검증 (7)
 | **JSON 중첩 깊이** | `json.Decoder`로 스트림 스캔: 중첩 깊이나 요소 수가 한도를 넘으면 JSON 폭탄으로 판정(기본 깊이 32). 잘못되었거나 잘린 JSON은 절대 탐지하지 않습니다 |
@@ -95,14 +95,14 @@ Go 언어로 작성된 공격 탐지 패키지로, **36개의 감지기**, **6�
 | **역직렬화** | `O:숫자:` / `C:숫자:` 직렬화 객체, `unserialize()`, 매직 메서드(`__wakeup`/`__destruct`); PHP / pickle / Java / .NET 페이로드 지원 |
 | **CSV 주입** | `=cmd\|`, `@SUM(`, `+`/`-` 수식 접두사, `HYPERLINK`/`DDE` |
 | **메일 헤더 주입** | Bcc/Cc/From/To 주입, MIME multipart, boundary 매개변수 |
-| **JWT 공격** | `alg: none` 우회, `kid` 경로 순회, 빈 서명 감지(구조 디코딩 분석) |
+| **JWT 공격** | `alg: none` 우회, `kid` 경로 순회(퍼센트 인코딩 포함), 빈 서명 감지(구조 디코딩 분석) |
 | **프로토타입 폴루션** | `__proto__`/`constructor` 키, `__defineGetter__`/`__defineSetter__` |
 
 ### 파일 및 민감 데이터 (3)
 
 | 감지기 | 감지 패턴 |
 |--------|---------|
-| **경로 순회** | `../`, `..\\`, `php://filter`/`php://input`, null 바이트, URL 인코딩 우회, `/etc/passwd` |
+| **경로 순회** | `../`, `..\\`, `php://filter`/`php://input`, null 바이트, URL 인코딩 우회(대소문자 무시, 단일/이중 인코딩), `/etc/passwd` |
 | **악성 업로드** | 확장자 화이트리스트(15종) + PHP 태그 `<?php`/`<?=` 콘텐츠 스캔 |
 | **데이터 유출** | 신용카드 번호, AWS Access Key, 개인 키 `-----BEGIN`, DB 연결 문자열, API Token, JWT Secret, GitHub PAT |
 
@@ -373,38 +373,6 @@ http.Handle("/pet.svg", pet.MoodHandler(func(r *http.Request) pet.Mood {
 |------|--------|
 | 알리페이 | ![알리페이](images/alipay.png) |
 | 위챗페이 | ![위챗페이](images/weixinpay.png) |
-
-### 해외 송금 후원 (은행 송금)
-
-**수취인 정보**
-
-- 수취인 이름: WANG KEXUN
-- 수취 계좌 번호: 881015918251
-
-**수취 은행 (ZA Bank)**
-
-- SWIFT Code: `AABLHKHHXXX`
-- 은행 이름: ZA Bank Limited
-- 은행 번호: 387
-- 은행 주소: Core F, Cyberport 3, 100 Cyberport Road, Hong Kong
-
-**해외 송금 중계 은행 (필요 시)**
-
-> 참고: 이 정보는 해외 송금 중계 은행(중개 은행) 정보이며, 수취 은행 정보가 아닙니다. 송금 은행에 중계 은행 정보 제공이 필요한지 문의하세요.
-
-- 홍콩 달러, 위안화 및 미국 달러 송금 시 중계 은행은 Citibank입니다:
-  - 은행 이름: Citibank N.A. Hong Kong
-  - SWIFT Code: `CITIHKHXXXX`
-  - 은행 번호: 006
-  - 지점 이름: Hong Kong Branch
-  - 지점 번호: 391
-  - 은행 주소: Citibank Tower, Citibank Plaza, 3 Garden Road, Central, Hong Kong
-- 기타 통화 송금 시 중계 은행은 BNY Mellon입니다:
-  - 은행 이름: THE BANK OF NEW YORK MELLON
-  - SWIFT Code: `IRVTUS3NXXX`
-  - 은행 주소: THE BANK OF NEW YORK MELLON, 240 GREENWICH STREET, NEW YORK, United States
-
----
 
 ## English
 

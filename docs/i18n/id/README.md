@@ -54,7 +54,7 @@ Siklus lengkap sebuah permintaan, dari masuk hingga deteksi lalu penanganan bert
 | **XSS** | `<script>`, event handler `on[a-z]+=`, protokol palsu `javascript:`, injeksi SVG/CSS, `eval()`, `document.cookie` |
 | **Injeksi SQL** | `UNION SELECT` (termasuk bypass `/**/`), `sleep/benchmark/pg_sleep`, blind boolean, enumerasi `information_schema`, `xp_cmdshell` |
 | **Injeksi Perintah** | backtick, `$()`, karakter pipe, `/dev/tcp`, `system/exec/shell_exec` PHP, eksekusi berantai `&&` `;` `\|\|` |
-| **Injeksi NoSQL** | Operator MongoDB `$ne` `$gt` `$regex` `$where`, `$func`, injeksi kunci JSON |
+| **Injeksi NoSQL** | Operator MongoDB `$ne` `$gt` `$regex` `$where`, `$func`, injeksi kunci JSON / bentuk kurung siku (`username[$ne]=`) / objek tanpa kutip |
 | **Injeksi LDAP** | Operator filter `(\|(&(!`, `objectClass=*`, bypass encoding URL |
 | **Injeksi XPATH** | Bypass boolean `' or '1'='1`, `string-length()`, `count()` |
 | **JNDI/Log4Shell** | `${jndi:ldap://`, obfuskasi `${lower:j}`, variabel lingkungan `${env:}`, protokol `ldap/rmi/dns` |
@@ -66,7 +66,7 @@ Siklus lengkap sebuah permintaan, dari masuk hingga deteksi lalu penanganan bert
 
 | Detektor | Pola Deteksi |
 |--------|---------|
-| **SSRF** | IP internal (127/10/172.16/192.168), `169.254.169.254`, IPv6 loopback, protokol `gopher/dict/file/ftp` |
+| **SSRF** | IP internal (127/10/172.16/192.168, IPv6 privat/link-local/terpetakan), `169.254.169.254`, bentuk IPv4 desimal/oktal/heksadesimal, protokol `gopher/dict/file/ftp` |
 | **XXE** | `<!ENTITY SYSTEM/PUBLIC`, entitas parameter `%entity;`, deklarasi DOCTYPE |
 | **Injeksi Header HTTP** | CRLF `%0d%0a` / `\r\n`, injeksi Set-Cookie/Location/Content-Length |
 | **Serangan Host Header** | Injeksi Host CRLF, poisoning `X-Forwarded-Host`, `X-Original-URL` |
@@ -74,7 +74,7 @@ Siklus lengkap sebuah permintaan, dari masuk hingga deteksi lalu penanganan bert
 | **Open Redirect** | URL relatif protokol `//evil.com`, protokol palsu `javascript:/data:` |
 | **Bypass CORS** | `Origin: null`, injeksi header `Access-Control-Allow-*` |
 | **Pembajakan WebSocket** | Injeksi header Upgrade, bypass Origin null, URL `ws://` |
-| **DNS Rebinding** | IP internal pada Host header, localhost, nama host pendek tanpa TLD |
+| **DNS Rebinding** | IP internal pada Host header (termasuk IPv6 dan bentuk IPv4 terenkode), localhost, nama host pendek tanpa TLD |
 
 ### Validasi Lapisan Protokol HTTP (7)
 | **Kedalaman Penyarangan JSON** | Memindai secara streaming dengan `json.Decoder`: menandai bom JSON saat kedalaman atau jumlah elemen melewati batas (kedalaman bawaan 32). JSON tidak valid atau terpotong tidak pernah memicu |
@@ -95,14 +95,14 @@ Siklus lengkap sebuah permintaan, dari masuk hingga deteksi lalu penanganan bert
 | **Deserialisasi** | Objek serialisasi `O:angka:` / `C:angka:`, `unserialize()`, metode ajaib (`__wakeup`/`__destruct`); mencakup muatan PHP / pickle / Java / .NET |
 | **Injeksi CSV** | `=cmd\|`, `@SUM(`, prefiks rumus `+`/`-`, `HYPERLINK`/`DDE` |
 | **Injeksi Header Email** | Injeksi Bcc/Cc/From/To, MIME multipart, parameter boundary |
-| **Serangan JWT** | Bypass `alg: none`, path traversal `kid`, deteksi tanda tangan kosong (analisis decoding struktur) |
+| **Serangan JWT** | Bypass `alg: none`, path traversal `kid` (termasuk terenkode persen), deteksi tanda tangan kosong (analisis decoding struktur) |
 | **Polusi Prototipe** | Kunci `__proto__`/`constructor`, `__defineGetter__`/`__defineSetter__` |
 
 ### File & Data Sensitif (3)
 
 | Detektor | Pola Deteksi |
 |--------|---------|
-| **Path Traversal** | `../`, `..\\`, `php://filter`/`php://input`, null byte, bypass encoding URL, `/etc/passwd` |
+| **Path Traversal** | `../`, `..\\`, `php://filter`/`php://input`, null byte, bypass encoding URL (tidak peka huruf besar/kecil, encoding tunggal/ganda), `/etc/passwd` |
 | **Upload Berbahaya** | Daftar putih ekstensi (15 jenis) + pemindaian konten tag PHP `<?php`/`<?=` |
 | **Kebocoran Data** | Nomor kartu kredit, AWS Access Key, kunci privat `-----BEGIN`, string koneksi database, API Token, JWT Secret, GitHub PAT |
 
@@ -373,38 +373,6 @@ Jika proyek ini bermanfaat bagi Anda, silakan berikan dukungan:
 |------|--------|
 | Alipay | ![Alipay](images/alipay.png) |
 | WeChat Pay | ![WeChat Pay](images/weixinpay.png) |
-
-### Donasi Transfer Global (Transfer Bank)
-
-**Informasi Penerima**
-
-- Nama Penerima: WANG KEXUN
-- Nomor Rekening Penerima: 881015918251
-
-**Bank Penerima (ZA Bank)**
-
-- Kode SWIFT: `AABLHKHHXXX`
-- Nama Bank: ZA Bank Limited
-- Nomor Bank: 387
-- Alamat Bank: Core F, Cyberport 3, 100 Cyberport Road, Hong Kong
-
-**Bank Agen Transfer Lintas Batas (jika diperlukan)**
-
-> Harap diperhatikan, ini adalah informasi bank agen transfer lintas batas (bank perantara), bukan informasi bank penerima. Silakan tanyakan kepada bank pengirim apakah informasi bank agen transfer lintas batas diperlukan.
-
-- Bank agen untuk transfer masuk HKD, CNY, dan USD adalah Citibank:
-  - Nama Bank: Citibank N.A. Hong Kong
-  - Kode SWIFT: `CITIHKHXXXX`
-  - Nomor Bank: 006
-  - Nama Cabang: Hong Kong Branch
-  - Nomor Cabang: 391
-  - Alamat Bank: Citibank Tower, Citibank Plaza, 3 Garden Road, Central, Hong Kong
-- Bank agen untuk mata uang lainnya adalah BNY Mellon:
-  - Nama Bank: THE BANK OF NEW YORK MELLON
-  - Kode SWIFT: `IRVTUS3NXXX`
-  - Alamat Bank: THE BANK OF NEW YORK MELLON, 240 GREENWICH STREET, NEW YORK, United States
-
----
 
 ## English
 

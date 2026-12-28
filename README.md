@@ -55,7 +55,7 @@ Go 语言编写的攻击检测包，覆盖 **36 个检测器**、**6 大攻击�
 | **XSS** | `<script>`、`on[a-z]+=` 事件处理器、`javascript:` 伪协议、SVG/CSS 注入、`eval()`、`document.cookie` |
 | **SQL 注入** | `UNION SELECT`（含 `/**/` 绕过）、`sleep/benchmark/pg_sleep`、布尔盲注、`information_schema` 枚举、`xp_cmdshell` |
 | **命令注入** | 反引号、`$()`、管道符、`/dev/tcp`、PHP `system/exec/shell_exec`、链式执行 `&&` `;` `\|\|` |
-| **NoSQL 注入** | MongoDB `$ne` `$gt` `$regex` `$where` 操作符、`$func`、JSON 键注入 |
+| **NoSQL 注入** | MongoDB `$ne` `$gt` `$regex` `$where` 操作符、`$func`、JSON 键/方括号（`username[$ne]=`）/无引号对象注入 |
 | **LDAP 注入** | 过滤操作符 `(\|(&(!`、`objectClass=*`、URL 编码绕过 |
 | **XPATH 注入** | 布尔绕过 `' or '1'='1`、`string-length()`、`count()` |
 | **JNDI/Log4Shell** | `${jndi:ldap://`、`${lower:j}` 混淆、`${env:}` 环境变量、`ldap/rmi/dns` 协议 |
@@ -67,7 +67,7 @@ Go 语言编写的攻击检测包，覆盖 **36 个检测器**、**6 大攻击�
 
 | 检测器 | 检测模式 |
 |--------|---------|
-| **SSRF** | 内网 IP（127/10/172.16/192.168）、`169.254.169.254`、IPv6 loopback、`gopher/dict/file/ftp` 协议 |
+| **SSRF** | 内网 IP（127/10/172.16/192.168，IPv6 私网/链路本地/映射地址）、`169.254.169.254`、十进制/八进制/十六进制 IPv4 编码、`gopher/dict/file/ftp` 协议 |
 | **XXE** | `<!ENTITY SYSTEM/PUBLIC`、参数实体 `%entity;`、DOCTYPE 声明 |
 | **HTTP 头注入** | CRLF `%0d%0a` / `\r\n`、Set-Cookie/Location/Content-Length 注入 |
 | **Host 头攻击** | CRLF Host 注入、`X-Forwarded-Host`、`X-Original-URL` 投毒 |
@@ -75,7 +75,7 @@ Go 语言编写的攻击检测包，覆盖 **36 个检测器**、**6 大攻击�
 | **开放重定向** | `//evil.com` 协议相对 URL、`javascript:/data:` 伪协议 |
 | **CORS 绕过** | `Origin: null`、`Access-Control-Allow-*` 头注入 |
 | **WebSocket 劫持** | Upgrade 头注入、null Origin 绕过、`ws://` URL |
-| **DNS 重绑定** | Host 头内网 IP、localhost、无 TLD 短主机名 |
+| **DNS 重绑定** | Host 头内网 IP（含 IPv6 与编码 IPv4 形式）、localhost、无 TLD 短主机名 |
 
 ### HTTP 协议层校验 (7)
 
@@ -96,14 +96,14 @@ Go 语言编写的攻击检测包，覆盖 **36 个检测器**、**6 大攻击�
 | **反序列化** | `O:数字:` / `C:数字:` 序列化对象、`unserialize()`、魔术方法（`__wakeup`/`__destruct`）；覆盖 PHP / pickle / Java / .NET 四类载荷 |
 | **CSV 注入** | `=cmd\|`、`@SUM(`、`+`/`-` 公式前缀、`HYPERLINK`/`DDE` |
 | **邮件头注入** | Bcc/Cc/From/To 注入、MIME multipart、boundary 参数 |
-| **JWT 攻击** | `alg: none` 绕过、`kid` 路径遍历、空签名检测（结构解码分析；可从 Authorization / Cookie 中提取 token） |
+| **JWT 攻击** | `alg: none` 绕过、`kid` 路径遍历（含百分号编码）、空签名检测（结构解码分析；可从 Authorization / Cookie 中提取 token） |
 | **原型污染** | `__proto__`/`constructor` 键、`__defineGetter__`/`__defineSetter__` |
 
 ### 文件与敏感数据 (3)
 
 | 检测器 | 检测模式 |
 |--------|---------|
-| **路径遍历** | `../`、`..\\`、`php://filter`/`php://input`、null 字节、URL 编码绕过、`/etc/passwd` |
+| **路径遍历** | `../`、`..\\`、`php://filter`/`php://input`、null 字节、URL 编码绕过（大小写不敏感、单/双重编码）、`/etc/passwd` |
 | **恶意上传** | 扩展名白名单（15种）+ PHP 标签 `<?php`/`<?=` 内容扫描 |
 | **数据泄露** | 信用卡号、AWS Access Key、私钥 `-----BEGIN`、数据库连接串、API Token、JWT Secret、GitHub PAT |
 
@@ -384,38 +384,6 @@ http.Handle("/pet/", pet.ExpressionHandler()) // /pet/smile.svg、/pet/joy.svg�
 | 支付宝 | ![支付宝](docs/alipay.png) |
 | 微信支付 | ![微信支付](docs/weixinpay.png) |
 
-### 全球转账打赏（银行汇款）
-
-**收款人信息**
-
-- 收款人姓名：WANG KEXUN
-- 收款账户号码：881015918251
-
-**收款银行（ZA Bank）**
-
-- SWIFT Code：`AABLHKHHXXX`
-- 银行名称：ZA Bank Limited
-- 银行编号：387
-- 银行地址：Core F, Cyberport 3, 100 Cyberport Road, Hong Kong
-
-**跨境汇款代理银行（如需）**
-
-> 请留意，此为跨境汇款代理银行（中转银行）信息，非收款银行信息。请向汇款银行查询是否需要提供跨境汇款代理银行信息。
-
-- 汇入港元、人民币及美元的代理银行为 Citibank：
-  - 银行名称：Citibank N.A. Hong Kong
-  - SWIFT Code：`CITIHKHXXXX`
-  - 银行编号：006
-  - 分行名称：Hong Kong Branch
-  - 分行编号：391
-  - 银行地址：Citibank Tower, Citibank Plaza, 3 Garden Road, Central, Hong Kong
-- 汇入其他币种时的代理银行为 BNY Mellon：
-  - 银行名称：THE BANK OF NEW YORK MELLON
-  - SWIFT Code：`IRVTUS3NXXX`
-  - 银行地址：THE BANK OF NEW YORK MELLON, 240 GREENWICH STREET, NEW YORK, United States
-
----
-
 ## English
 
 See [README-EN.md](README-EN.md) for the full English documentation.
@@ -450,4 +418,3 @@ SVG / PNG）**不是开源资产**，版权归作者所有。未经书面许可�
 
 > 代码部分仍遵循仓库原有 `LICENSE`；第三方素材（如明确标注的 Go Gopher 等）仍遵循其原许可证。
 <!-- assets-license:end -->
-

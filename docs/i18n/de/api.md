@@ -212,7 +212,7 @@ Werte von `Details["reason"]`:
 | `remote_login` | `CountryOf` stellt einen Länderwechsel fest (Critical) / IP in einem anderen Subnetz (High); wird von `Check` und `Observe` gemeinsam genutzt | Critical / High |
 | `store_error` | Speicherlesefehler und `FailClosed = true` | High |
 
-> `TrustProxyHeaders` ist standardmäßig deaktiviert: `X-Forwarded-For` / `X-Real-IP` sind vom Client kontrollierbar; nach dem Aktivieren kann ein Angreifer die gebundene IP fälschen. Nur hinter einem eigenen Reverse-Proxy aktivieren.
+> `TrustProxyHeaders` ist standardmäßig deaktiviert: `X-Forwarded-For` / `X-Real-IP` sind vom Client kontrollierbar; nach dem Aktivieren kann ein Angreifer die gebundene IP fälschen. Nur hinter einem eigenen Reverse-Proxy aktivieren. Wenn aktiviert, verwendet `X-Forwarded-For` den rechtesten Eintrag (die vom vertrauenswürdigen Proxy angehängte Position); beschädigte Sitzungsbindungen im Speicher werden als unbekanntes token behandelt.
 > `FailClosed` ist standardmäßig deaktiviert (Freigabe bei Speicherfehlern), konsistent mit `httpval.IPBlacklist`. Der Speicherschlüssel ist der SHA-256 des token; ein Speicherleck liefert daher keinen direkt nutzbaren token.
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // Para
 
 Parameter werden über `url.Values.Encode()` normalisiert (Sortierung + Escaping), die Map-Reihenfolge beeinflusst das Ergebnis nicht. Die Prüfreihenfolge ist Zeitstempel → Signatur → Nonce-Zähler, daher kann eine gefälschte Signatur keine gültige Nonce verbrauchen; ist `Nonces` nil, lässt sich Replay nur über das Zeitstempel-Fenster einschränken.
 
-Werte von `Details["reason"]`: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
+Werte von `Details["reason"]`: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `store_error` (High, abgelehnt bei Ausfall des `Nonces`-Speichers), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
 
 ## Hilfsfunktionen für Datei-Uploads
 

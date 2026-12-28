@@ -214,7 +214,7 @@ type Tracker struct {
 | `remote_login` | `CountryOf` judges a country change (Critical) / an IP subnet change (High); shared by `Check` and `Observe` | Critical / High |
 | `store_error` | The storage read failed and `FailClosed = true` | High |
 
-> `TrustProxyHeaders` is disabled by default: `X-Forwarded-For` / `X-Real-IP` are client-controllable, and enabling it lets a hijacker forge the bound IP. Enable it only behind your own reverse proxy.
+> `TrustProxyHeaders` is disabled by default: `X-Forwarded-For` / `X-Real-IP` are client-controllable, and enabling it lets a hijacker forge the bound IP. Enable it only behind your own reverse proxy. Once enabled, `X-Forwarded-For` uses the rightmost entry (the position appended by the trusted proxy); corrupt session bindings in the store are treated as an unknown token.
 > `FailClosed` is disabled by default (requests pass through on storage failure), consistent with `httpval.IPBlacklist`. Storage keys are the SHA-256 of the token, so a storage leak does not directly yield a usable token.
 
 ### Signer
@@ -235,7 +235,7 @@ res := signer.Verify(params, sig)                                        // para
 
 Parameters are canonicalized with `url.Values.Encode()` (sorted + escaped), so map ordering does not affect the result. Verification runs in the order timestamp → signature → nonce counter, so a forged signature cannot consume a legitimate nonce; when `Nonces` is nil, only the timestamp window limits replay.
 
-`Details["reason"]` values: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
+`Details["reason"]` values: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `store_error` (High, rejected when the `Nonces` store fails), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
 
 ## File Upload Helpers
 

@@ -148,6 +148,9 @@ func (t *Tracker) Issue(token string, r *http.Request) error {
 	if token == "" {
 		return errors.New("session: empty token")
 	}
+	if t.Store == nil {
+		return errors.New("session: no store")
+	}
 	now := time.Now()
 	s := &Session{
 		IP:          t.clientIP(r),
@@ -165,6 +168,9 @@ func (t *Tracker) Issue(token string, r *http.Request) error {
 // Revoke drops the session bound to token, ending it immediately. Call it on
 // logout, and on any hijack you decide to block.
 func (t *Tracker) Revoke(token string) error {
+	if t.Store == nil {
+		return errors.New("session: no store")
+	}
 	return t.Store.Delete(sessionKey(token))
 }
 
@@ -179,6 +185,9 @@ func (t *Tracker) Check(r *http.Request) *security.Result {
 	}
 	if token == "" {
 		return deny(t.Name(), "missing_token", "request carries no session token", security.SeverityHigh)
+	}
+	if t.Store == nil {
+		return deny(t.Name(), "store_error", "session store is not configured", security.SeverityHigh)
 	}
 
 	s, err := t.load(token)
@@ -216,7 +225,9 @@ func (t *Tracker) Observe(user string, r *http.Request) *security.Result {
 	if user == "" {
 		return &security.Result{Name: t.Name(), Detected: false}
 	}
-	key := knownNetsPrefix + user
+	// Hash the username like every other identity key; the store should not
+	// hold usernames in clear.
+	key := knownNetsPrefix + hashToken(user)
 	nets, err := t.loadNets(key)
 	if err != nil {
 		return t.storeError(err)
@@ -285,18 +296,26 @@ func (t *Tracker) storeError(err error) *security.Result {
 }
 
 func (t *Tracker) load(token string) (*Session, error) {
+	if t.Store == nil {
+		return nil, errors.New("session: no store")
+	}
 	value, err := t.Store.Load(sessionKey(token))
 	if err != nil || value == nil {
 		return nil, err
 	}
 	var s Session
 	if err := json.Unmarshal(value, &s); err != nil {
-		return nil, err
+		// A corrupt binding cannot be verified; treat it as unknown rather than
+		// a store outage, which would let it pass when FailClosed is false.
+		return nil, nil
 	}
 	return &s, nil
 }
 
 func (t *Tracker) save(token string, s *Session) error {
+	if t.Store == nil {
+		return errors.New("session: no store")
+	}
 	value, err := json.Marshal(s)
 	if err != nil {
 		return err
@@ -305,6 +324,9 @@ func (t *Tracker) save(token string, s *Session) error {
 }
 
 func (t *Tracker) loadNets(key string) ([]string, error) {
+	if t.Store == nil {
+		return nil, errors.New("session: no store")
+	}
 	value, err := t.Store.Load(key)
 	if err != nil || value == nil {
 		return nil, err
@@ -317,6 +339,9 @@ func (t *Tracker) loadNets(key string) ([]string, error) {
 }
 
 func (t *Tracker) saveNets(key string, nets []string, ttl time.Duration) error {
+	if t.Store == nil {
+		return errors.New("session: no store")
+	}
 	value, err := json.Marshal(nets)
 	if err != nil {
 		return err
@@ -353,8 +378,10 @@ func (t *Tracker) clientIP(r *http.Request) string {
 	}
 	if t.TrustProxyHeaders {
 		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			if i := strings.IndexByte(xff, ','); i >= 0 {
-				xff = xff[:i]
+			// The trusted proxy appends the address it saw on the right; entries
+			// to its left come from the client and can be spoofed.
+			if i := strings.LastIndexByte(xff, ','); i >= 0 {
+				xff = xff[i+1:]
 			}
 			if ip := net.ParseIP(strings.TrimSpace(xff)); ip != nil {
 				return ip.String()

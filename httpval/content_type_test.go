@@ -41,6 +41,13 @@ func TestContentTypeUppercaseMediaType(t *testing.T) {
 	}
 }
 
+func TestContentTypeAllowListNormalized(t *testing.T) {
+	c := NewContentType([]string{" Application/JSON "})
+	if r := c.Detect("application/json"); r.Detected {
+		t.Fatal("expected an uppercase/space-padded allowlist entry to match")
+	}
+}
+
 func TestContentTypeWildcardDenied(t *testing.T) {
 	c := NewContentType([]string{"application/json"})
 	r := c.Detect("*/*")

@@ -13,7 +13,7 @@ var xssPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)</script>`),
 	// event handler only counts inside an HTML tag; bare `onxxx=` in plain
 	// text (e.g. "donation=5") no longer triggers
-	regexp.MustCompile(`(?i)<[a-z][^>]*\s+on[a-z]+\s*=`),
+	regexp.MustCompile(`(?i)<[a-z][^>]*[\s/]+on[a-z]+\s*=`),
 	// `javascript:` only counts with an active payload after the colon;
 	// bare `javascript:` (e.g. href="javascript:void(0)") no longer triggers
 	regexp.MustCompile(`(?i)javascript\s*:\s*(?:alert|confirm|prompt|eval\s*\(|document\.|location|window\.|fetch\s*\(|XMLHttpRequest|atob\s*\(|fromCharCode)`),
@@ -33,7 +33,7 @@ var xssPatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)fromCharCode\s*\(`),
 	// only the tag-breaking entity set: & < > " ' ` |
 	// bare numeric entities (&#169; copyright etc.) no longer trigger
-	regexp.MustCompile(`(?i)&#(?:x(?:3c|3e|22|27|26|60|7c)|(?:38|39|60|62|34|96|124));?`),
+	regexp.MustCompile(`(?i)&#(?:x0*(?:3c|3e|22|27|26|60|7c)|0*(?:38|39|60|62|34|96|124));?`),
 }
 
 var xssMediumPatterns = []*regexp.Regexp{

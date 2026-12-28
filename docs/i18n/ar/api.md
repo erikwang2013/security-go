@@ -212,7 +212,7 @@ type Tracker struct {
 | `remote_login` | يحكم `CountryOf` باختلاف البلد (Critical) / اختلاف نطاق IP (High)، ويشترك فيه `Check` و`Observe` | Critical / High |
 | `store_error` | فشل قراءة التخزين مع `FailClosed = true` | High |
 
-> `TrustProxyHeaders` معطّل افتراضيًا: `X-Forwarded-For` / `X-Real-IP` يتحكم بهما العميل، وبعد تفعيله يمكن للمختطف تزوير عنوان IP المربوط. لا تفعّله إلا خلف وكيل عكسي تملكه.
+> `TrustProxyHeaders` معطّل افتراضيًا: `X-Forwarded-For` / `X-Real-IP` يتحكم بهما العميل، وبعد تفعيله يمكن للمختطف تزوير عنوان IP المربوط. لا تفعّله إلا خلف وكيل عكسي تملكه. عند التفعيل، يأخذ `X-Forwarded-For` العنصر الأيمن (الموضع الذي يضيفه الوكيل الموثوق)؛ وتُعامل روابط الجلسة التالفة في التخزين كـ token غير معروف.
 > `FailClosed` معطّل افتراضيًا (السماح عند فشل التخزين)، متوافق مع `httpval.IPBlacklist`. مفتاح التخزين هو SHA-256 للـ token، لذا فإن تسريب التخزين لا يمنح token صالحًا مباشرة.
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // تغ
 
 تُنظَّم المعاملات عبر `url.Values.Encode()` (ترتيب + تهريب)، فترتيب الـ map لا يؤثر على النتيجة. ترتيب التحقق هو الطابع الزمني ← التوقيع ← عدّاد nonce، لذلك لا يمكن لتوقيع مزوّر أن يستهلك nonce صالحًا؛ وعندما يكون `Nonces` مساويًا لـ nil لا يبقى سوى نافذة الطابع الزمني للحد من إعادة الإرسال.
 
-قيم `Details["reason"]`: `signer_not_configured` (Critical)، `signature_mismatch` (Critical)، `replay` (Critical)، `signature_malformed`، `timestamp_invalid`، `signature_expired`، `timestamp_in_future` (High).
+قيم `Details["reason"]`: `signer_not_configured` (Critical)، `signature_mismatch` (Critical)، `replay` (Critical)، `store_error` (High، يُرفض عند فشل تخزين `Nonces`)، `signature_malformed`، `timestamp_invalid`، `signature_expired`، `timestamp_in_future` (High).
 
 ## دوال مساعدة لرفع الملفات
 

@@ -9,8 +9,8 @@ import (
 )
 
 var mailPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)\n\s*(?:Bcc|Cc|To|From|Reply-To|Subject|Content-Type|MIME-Version):\s*`),
-	regexp.MustCompile(`(?i)%0[dD]%0[aA](?:Bcc|Cc|To|From|Reply-To):`),
+	regexp.MustCompile(`(?i)[\r\n]\s*(?:Bcc|Cc|To|From|Reply-To|Subject|Content-Type|MIME-Version):\s*`),
+	regexp.MustCompile(`(?i)(?:%0[dDaA]){1,2}\s*(?:Bcc|Cc|To|From|Reply-To|Subject|Content-Type|MIME-Version):`),
 	regexp.MustCompile(`(?i)\r\n(?:Bcc|Cc|To|From|Reply-To):`),
 	regexp.MustCompile(`(?i)Content-Type:\s*multipart/`),
 	regexp.MustCompile(`(?i)boundary=`),

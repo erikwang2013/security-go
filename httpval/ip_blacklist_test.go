@@ -191,3 +191,34 @@ func TestIPBlacklistName(t *testing.T) {
 		t.Fatalf("expected name 'ip_blacklist', got %s", b.Name())
 	}
 }
+
+func TestIPBlacklistNormalizesIP(t *testing.T) {
+	mem := storage.NewMemory()
+	defer mem.Close()
+	b := NewIPBlacklist(mem)
+	b.Threshold = 1
+
+	if _, err := b.RecordAttack("::ffff:203.0.113.9"); err != nil {
+		t.Fatal(err)
+	}
+	if r := b.Detect("203.0.113.9"); !r.Detected {
+		t.Fatal("expected mapped IPv6 ban to cover the IPv4 spelling")
+	}
+
+	if _, err := b.RecordAttack("2001:0db8:0000::1"); err != nil {
+		t.Fatal(err)
+	}
+	if r := b.Detect("2001:db8::1"); !r.Detected {
+		t.Fatal("expected equivalent IPv6 spellings to share a ban")
+	}
+}
+
+func TestIPBlacklistNilStorage(t *testing.T) {
+	b := &IPBlacklist{}
+	if r := b.Detect("10.0.0.1"); r == nil || r.Detected {
+		t.Fatalf("expected clean result without storage, got %+v", r)
+	}
+	if blocked, err := b.RecordAttack("10.0.0.1"); err == nil || blocked {
+		t.Fatalf("expected error without storage, got blocked=%v err=%v", blocked, err)
+	}
+}

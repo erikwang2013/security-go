@@ -9,11 +9,11 @@ import (
 )
 
 var csvPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`^\s*=(?:cmd|HYPERLINK|DDE|IMPORTXML|IMPORTDATA|WEBSERVICE|IMPORTFEED)\s*\(`),
-	regexp.MustCompile(`^\s*@(?:SUM|AVERAGE|COUNT|MAX|MIN|ROUND|IF|VLOOKUP|HLOOKUP)\s*\(`),
-	regexp.MustCompile(`^\s*\+\s*(?:SUM|AVERAGE|COUNT|MAX|MIN)\s*\(`),
-	regexp.MustCompile(`^\s*-\s*(?:SUM|AVERAGE|COUNT|MAX|MIN)\s*\(`),
-	regexp.MustCompile(`^\s*=\s*\w+\+`),
+	regexp.MustCompile(`(?i)^\s*=(?:cmd|HYPERLINK|DDE|IMPORTXML|IMPORTDATA|WEBSERVICE|IMPORTFEED)\s*\(`),
+	regexp.MustCompile(`(?i)^\s*@(?:SUM|AVERAGE|COUNT|MAX|MIN|ROUND|IF|VLOOKUP|HLOOKUP)\s*\(`),
+	regexp.MustCompile(`(?i)^\s*\+\s*(?:SUM|AVERAGE|COUNT|MAX|MIN)\s*\(`),
+	regexp.MustCompile(`(?i)^\s*-\s*(?:SUM|AVERAGE|COUNT|MAX|MIN)\s*\(`),
+	regexp.MustCompile(`(?i)^\s*=\s*\w+\+`),
 }
 
 // CSVInjection detects CSV/Excel formula injection attacks.

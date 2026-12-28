@@ -82,6 +82,19 @@ func TestDetectRequestRescansURLDecoded(t *testing.T) {
 	}
 }
 
+func TestDetectRequestRescansDoubleEncoded(t *testing.T) {
+	e := NewEngine()
+	e.Register(&mockDetector{name: "mock"})
+
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Header.Set("X-Probe", "%2561ttack")
+
+	results := e.DetectRequest(r)
+	if len(results) == 0 || !results[0].Detected {
+		t.Fatalf("expected the double-encoded payload to be detected, got %+v", results)
+	}
+}
+
 // FirstMatch backs every regexp-based detector's happy path, so pin its
 // contract: first hit wins, and the returned string is the pattern source.
 func TestFirstMatch(t *testing.T) {

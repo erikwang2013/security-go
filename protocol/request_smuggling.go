@@ -9,10 +9,10 @@ import (
 )
 
 var requestSmugglingPatterns = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)Transfer-Encoding:\s*chunked.*\r\n.*Content-Length:`),
+	regexp.MustCompile(`(?i)Transfer-Encoding:\s*chunked.*(?:\r\n|\n).*Content-Length:`),
 	regexp.MustCompile(`(?i)Transfer-Encoding:\s*.*,\s*chunked`),
 	regexp.MustCompile(`(?i)Transfer-Encoding\s*:\s*chunked`),
-	regexp.MustCompile(`(?i)Content-Length:\s*\d+.*\r\n.*Transfer-Encoding:`),
+	regexp.MustCompile(`(?i)Content-Length:\s*\d+.*(?:\r\n|\n).*Transfer-Encoding:`),
 	regexp.MustCompile(`\x0bTransfer-Encoding`),
 }
 

@@ -212,7 +212,7 @@ Nilai `Details["reason"]`:
 | `remote_login` | `CountryOf` menilai lintas negara (Critical) / IP lintas subnet (High), digunakan bersama oleh `Check` dan `Observe` | Critical / High |
 | `store_error` | Pembacaan penyimpanan gagal dan `FailClosed = true` | High |
 
-> `TrustProxyHeaders` dinonaktifkan secara default: `X-Forwarded-For` / `X-Real-IP` dapat dikendalikan klien; setelah diaktifkan, penyerang dapat memalsukan IP yang terikat. Aktifkan hanya di belakang reverse proxy sendiri.
+> `TrustProxyHeaders` dinonaktifkan secara default: `X-Forwarded-For` / `X-Real-IP` dapat dikendalikan klien; setelah diaktifkan, penyerang dapat memalsukan IP yang terikat. Aktifkan hanya di belakang reverse proxy sendiri. Saat diaktifkan, `X-Forwarded-For` mengambil entri paling kanan (posisi yang ditambahkan proxy tepercaya); binding sesi yang rusak di penyimpanan diperlakukan sebagai token tak dikenal.
 > `FailClosed` dinonaktifkan secara default (lolos saat penyimpanan gagal), konsisten dengan `httpval.IPBlacklist`. Kunci penyimpanan adalah SHA-256 dari token, kebocoran penyimpanan tidak langsung menghasilkan token yang dapat dipakai.
 
 ### Signer
@@ -233,7 +233,7 @@ res := signer.Verify(params, sig)                                        // Para
 
 Parameter dinormalisasi dengan `url.Values.Encode()` (urut + escape), urutan map tidak memengaruhi hasil. Urutan verifikasi adalah timestamp → tanda tangan → penghitung nonce, sehingga tanda tangan palsu tidak dapat menghabiskan nonce yang sah; saat `Nonces` bernilai nil, pembatasan replay hanya mengandalkan jendela timestamp.
 
-Nilai `Details["reason"]`: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
+Nilai `Details["reason"]`: `signer_not_configured` (Critical), `signature_mismatch` (Critical), `replay` (Critical), `store_error` (High, ditolak saat penyimpanan `Nonces` gagal), `signature_malformed`, `timestamp_invalid`, `signature_expired`, `timestamp_in_future` (High).
 
 ## Fungsi Pembantu Unggah Berkas
 

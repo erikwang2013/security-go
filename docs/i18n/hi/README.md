@@ -54,7 +54,7 @@ Go भाषा में लिखा गया आक्रमण-पता �
 | **XSS** | `<script>`, `on[a-z]+=` इवेंट हैंडलर, `javascript:` स्यूडो-प्रोटोकॉल, SVG/CSS इंजेक्शन, `eval()`, `document.cookie` |
 | **SQL इंजेक्शन** | `UNION SELECT` (`/**/` बायपास सहित), `sleep/benchmark/pg_sleep`, बूलियन ब्लाइंड, `information_schema` एन्यूमरेशन, `xp_cmdshell` |
 | **कमांड इंजेक्शन** | बैकटिक, `$()`, पाइप, `/dev/tcp`, PHP `system/exec/shell_exec`, चेन एक्ज़ीक्यूशन `&&` `;` `\|\|` |
-| **NoSQL इंजेक्शन** | MongoDB `$ne` `$gt` `$regex` `$where` ऑपरेटर, `$func`, JSON कुंजी इंजेक्शन |
+| **NoSQL इंजेक्शन** | MongoDB `$ne` `$gt` `$regex` `$where` ऑपरेटर, `$func`, JSON कुंजी इंजेक्शन / ब्रैकेट रूप (`username[$ne]=`) / बिना उद्धरण वाली ऑब्जेक्ट |
 | **LDAP इंजेक्शन** | फ़िल्टर ऑपरेटर `(\|(&(!`, `objectClass=*`, URL-एन्कोडिंग बायपास |
 | **XPATH इंजेक्शन** | बूलियन बायपास `' or '1'='1`, `string-length()`, `count()` |
 | **JNDI/Log4Shell** | `${jndi:ldap://`, `${lower:j}` ऑबफ़स्केशन, `${env:}` एनवायरनमेंट वेरिएबल, `ldap/rmi/dns` प्रोटोकॉल |
@@ -66,7 +66,7 @@ Go भाषा में लिखा गया आक्रमण-पता �
 
 | डिटेक्टर | डिटेक्शन पैटर्न |
 |----------|------------------|
-| **SSRF** | इंटरनल IP (127/10/172.16/192.168), `169.254.169.254`, IPv6 loopback, `gopher/dict/file/ftp` प्रोटोकॉल |
+| **SSRF** | इंटरनल IP (127/10/172.16/192.168, IPv6 निजी/लिंक-लोकल/मैप्ड), `169.254.169.254`, दशमलव/ऑक्टल/हेक्स IPv4 रूप, `gopher/dict/file/ftp` प्रोटोकॉल |
 | **XXE** | `<!ENTITY SYSTEM/PUBLIC`, पैरामीटर एंटिटी `%entity;`, DOCTYPE घोषणा |
 | **HTTP हेडर इंजेक्शन** | CRLF `%0d%0a` / `\r\n`, Set-Cookie/Location/Content-Length इंजेक्शन |
 | **Host हेडर आक्रमण** | CRLF Host इंजेक्शन, `X-Forwarded-Host`, `X-Original-URL` पॉइज़निंग |
@@ -74,7 +74,7 @@ Go भाषा में लिखा गया आक्रमण-पता �
 | **ओपन रीडायरेक्ट** | `//evil.com` प्रोटोकॉल-रिलेटिव URL, `javascript:/data:` स्यूडो-प्रोटोकॉल |
 | **CORS बायपास** | `Origin: null`, `Access-Control-Allow-*` हेडर इंजेक्शन |
 | **WebSocket हाईजैकिंग** | Upgrade हेडर इंजेक्शन, null Origin बायपास, `ws://` URL |
-| **DNS रीबाइंडिंग** | Host हेडर में इंटरनल IP, localhost, बिना TLD वाले छोटे होस्टनेम |
+| **DNS रीबाइंडिंग** | Host हेडर में इंटरनल IP (IPv6 और एन्कोडेड IPv4 रूपों सहित), localhost, बिना TLD वाले छोटे होस्टनेम |
 
 ### HTTP प्रोटोकॉल लेयर वैलिडेशन (7)
 | **JSON नेस्टिंग गहराई** | `json.Decoder` से स्ट्रीम स्कैन: नेस्टिंग गहराई या तत्व संख्या सीमा पार करने पर JSON बम पहचानता है (डिफ़ॉल्ट गहराई 32); अमान्य या कटा JSON कभी अलर्ट नहीं करता |
@@ -95,14 +95,14 @@ Go भाषा में लिखा गया आक्रमण-पता �
 | **डिसीरियलाइज़ेशन** | `O:अंक:` / `C:अंक:` सीरियलाइज़्ड ऑब्जेक्ट, `unserialize()`, मैजिक मेथड (`__wakeup`/`__destruct`); PHP / pickle / Java / .NET पेलोड कवर करता है |
 | **CSV इंजेक्शन** | `=cmd\|`, `@SUM(`, `+`/`-` फॉर्मूला प्रीफ़िक्स, `HYPERLINK`/`DDE` |
 | **मेल हेडर इंजेक्शन** | Bcc/Cc/From/To इंजेक्शन, MIME multipart, boundary पैरामीटर |
-| **JWT आक्रमण** | `alg: none` बायपास, `kid` पाथ ट्रैवर्सल, खाली सिग्नेचर डिटेक्शन (संरचनात्मक डीकोड विश्लेषण) |
+| **JWT आक्रमण** | `alg: none` बायपास, `kid` पाथ ट्रैवर्सल (प्रतिशत-एन्कोडेड सहित), खाली सिग्नेचर डिटेक्शन (संरचनात्मक डीकोड विश्लेषण) |
 | **प्रोटोटाइप पोल्यूशन** | `__proto__`/`constructor` कुंजी, `__defineGetter__`/`__defineSetter__` |
 
 ### फ़ाइल और संवेदनशील डेटा (3)
 
 | डिटेक्टर | डिटेक्शन पैटर्न |
 |----------|------------------|
-| **पाथ ट्रैवर्सल** | `../`, `..\\`, `php://filter`/`php://input`, null बाइट, URL-एन्कोडिंग बायपास, `/etc/passwd` |
+| **पाथ ट्रैवर्सल** | `../`, `..\\`, `php://filter`/`php://input`, null बाइट, URL-एन्कोडिंग बायपास (केस-असंवेदनशील, एकल/दोहरी एन्कोडेड), `/etc/passwd` |
 | **दुर्भावनापूर्ण अपलोड** | एक्सटेंशन व्हाइटलिस्ट (15 प्रकार) + PHP टैग `<?php`/`<?=` कंटेंट स्कैन |
 | **डेटा लीक** | क्रेडिट कार्ड नंबर, AWS Access Key, प्राइवेट की `-----BEGIN`, डेटाबेस कनेक्शन स्ट्रिंग, API टोकन, JWT Secret, GitHub PAT |
 
@@ -373,38 +373,6 @@ http.Handle("/pet.svg", pet.MoodHandler(func(r *http.Request) pet.Mood {
 |-------|--------|
 | Alipay | ![Alipay](images/alipay.png) |
 | WeChat Pay | ![WeChat Pay](images/weixinpay.png) |
-
-### वैश्विक बैंक ट्रांसफ़र दान (वायर ट्रांसफ़र)
-
-**प्राप्तकर्ता की जानकारी**
-
-- प्राप्तकर्ता का नाम: WANG KEXUN
-- खाता संख्या: 881015918251
-
-**प्राप्ति बैंक (ZA Bank)**
-
-- SWIFT Code: `AABLHKHHXXX`
-- बैंक का नाम: ZA Bank Limited
-- बैंक कोड: 387
-- बैंक का पता: Core F, Cyberport 3, 100 Cyberport Road, Hong Kong
-
-**क्रॉस-बॉर्डर रेमिटेंस एजेंट बैंक (यदि आवश्यक हो)**
-
-> कृपया ध्यान दें: यह क्रॉस-बॉर्डर रेमिटेंस एजेंट बैंक (मध्यस्थ बैंक) की जानकारी है, प्राप्ति बैंक की नहीं। कृपया अपने रेमिट करने वाले बैंक से पूछें कि क्या क्रॉस-बॉर्डर रेमिटेंस एजेंट बैंक की जानकारी देना आवश्यक है।
-
-- हाँगकांग डॉलर, RMB और USD के लिए एजेंट बैंक Citibank है:
-  - बैंक का नाम: Citibank N.A. Hong Kong
-  - SWIFT Code: `CITIHKHXXXX`
-  - बैंक कोड: 006
-  - शाखा का नाम: Hong Kong Branch
-  - शाखा कोड: 391
-  - बैंक का पता: Citibank Tower, Citibank Plaza, 3 Garden Road, Central, Hong Kong
-- अन्य मुद्राओं के लिए एजेंट बैंक BNY Mellon है:
-  - बैंक का नाम: THE BANK OF NEW YORK MELLON
-  - SWIFT Code: `IRVTUS3NXXX`
-  - बैंक का पता: THE BANK OF NEW YORK MELLON, 240 GREENWICH STREET, NEW YORK, United States
-
----
 
 ## English
 

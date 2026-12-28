@@ -316,6 +316,79 @@ func TestTrackerProxyHeaders(t *testing.T) {
 	}
 }
 
+func TestTrackerProxyHeadersUsesRightmostForwardedFor(t *testing.T) {
+	st := newRecordingStore()
+	defer st.Close()
+	tr := NewTracker(st)
+	tr.TrustProxyHeaders = true
+
+	issue := newRequest(testToken, "10.0.0.1:1234", "curl/8", "")
+	issue.Header.Set("X-Forwarded-For", "203.0.113.7")
+	if err := tr.Issue(testToken, issue); err != nil {
+		t.Fatal(err)
+	}
+	// A client-supplied left entry must not override the address appended by
+	// the trusted proxy on the right.
+	spoofed := newRequest(testToken, "10.0.0.1:1234", "curl/8", "")
+	spoofed.Header.Set("X-Forwarded-For", "198.51.100.9, 203.0.113.7")
+	if res := tr.Check(spoofed); res.Detected {
+		t.Fatalf("spoofed left X-Forwarded-For entry moved the session: %+v", res)
+	}
+	moved := newRequest(testToken, "10.0.0.1:1234", "curl/8", "")
+	moved.Header.Set("X-Forwarded-For", "203.0.113.7, 198.51.100.9")
+	if res := tr.Check(moved); !res.Detected {
+		t.Fatal("expected the proxy-appended rightmost address to be checked")
+	}
+}
+
+func TestTrackerCorruptSessionIsUnknown(t *testing.T) {
+	st := newRecordingStore()
+	defer st.Close()
+	tr := NewTracker(st)
+
+	if err := st.Save(sessionKey(testToken), []byte("{not json"), time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	res := tr.Check(newRequest(testToken, "203.0.113.7:1234", "curl/8", ""))
+	if !res.Detected || res.Details["reason"] != "unknown_token" {
+		t.Fatalf("expected unknown_token for a corrupt session, got %+v", res)
+	}
+}
+
+func TestTrackerNilStoreDoesNotPanic(t *testing.T) {
+	tr := &Tracker{TokenSource: DefaultTokenSource}
+
+	res := tr.Check(newRequest(testToken, "203.0.113.7:1234", "curl/8", ""))
+	if !res.Detected || res.Details["reason"] != "store_error" {
+		t.Fatalf("expected store_error without a store, got %+v", res)
+	}
+	if err := tr.Issue(testToken, newRequest(testToken, "203.0.113.7:1234", "curl/8", "")); err == nil {
+		t.Fatal("expected Issue to fail without a store")
+	}
+	if err := tr.Revoke(testToken); err == nil {
+		t.Fatal("expected Revoke to fail without a store")
+	}
+	if res := tr.Observe("u1", newRequest("", "203.0.113.7:1234", "curl/8", "")); res == nil || res.Detected {
+		t.Fatalf("expected Observe without a store to be clean, got %+v", res)
+	}
+	if res := tr.CheckLogin("u1", newRequest("", "203.0.113.7:1234", "curl/8", "")); res == nil {
+		t.Fatal("expected CheckLogin without a store to return a result")
+	}
+}
+
+func TestTrackerObserveHashesUserKey(t *testing.T) {
+	st := newRecordingStore()
+	defer st.Close()
+	tr := NewTracker(st)
+
+	tr.Observe("alice", newRequest("", "203.0.113.7:1234", "curl/8", ""))
+	for _, key := range st.keys {
+		if strings.Contains(key, "alice") {
+			t.Fatalf("store key %q leaks the username", key)
+		}
+	}
+}
+
 func TestTrackerGuard(t *testing.T) {
 	st := newRecordingStore()
 	defer st.Close()
